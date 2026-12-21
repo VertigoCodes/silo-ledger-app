@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Silo Ledger — New Entry</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; background: #f5f5f5; color: #111; }
+  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  h2 { font-size: 15px; margin: 0 0 8px; color: #374151; }
+  label { font-size: 13px; font-weight: 600; color: #555; display: block; margin: 10px 0 6px; }
+  input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+  textarea { min-height: 80px; resize: vertical; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 17px; font-weight: 700; cursor: pointer; }
+  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-secondary { background: #e5e7eb; color: #111; }
+  .btn-danger { background: #dc2626; color: #fff; }
+  .type-row { display: flex; gap: 8px; margin-bottom: 4px; }
+  .type-btn { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
+  .type-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .type-btn.active.danger { background: #dc2626; border-color: #dc2626; }
+  .chip { display: inline-block; background: #eef2ff; color: #1e3a8a; padding: 6px 10px; border-radius: 20px; margin: 4px 4px 0 0; font-size: 13px; cursor: pointer; border: 1px solid #c7d2fe; }
+  .chip.removed { opacity: 0.5; }
+  .tag-input { display: flex; gap: 6px; margin-top: 8px; }
+  .tag-input input { flex: 1; }
+  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .preset { padding: 6px 10px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 20px; font-size: 12px; cursor: pointer; }
+  .preset:hover { background: #e5e7eb; }
+  #status { margin-top: 10px; font-size: 13px; min-height: 20px; }
+  .success { color: #16a34a; }
+  .error { color: #dc2626; }
+  .muted { font-size: 12px; color: #6b7280; }
+  .info { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
+  .info code { background: #fff; padding: 2px 4px; border-radius: 4px; font-family: monospace; }
+  .hidden { display: none; }
+  pre { white-space: pre-wrap; background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 13px; margin: 8px 0; }
+  .preview-actions { display: flex; gap: 8px; }
+  .preview-actions .btn { flex: 1; }
+  hr { border: none; border-top: 1px solid #e5e7eb; margin: 16px 0; }
+</style>
+</head>
+<body>
+
+<div class="card info">
+  <strong>How to save on mobile:</strong>
+  <ol style="margin: 6px 0 0; padding-left: 18px;">
+    <li>Fill in the entry below and tap <strong>Save Entry</strong>.</li>
+    <li>Tap <strong>Copy CSV Line</strong> (or <strong>Download CSV</strong>).</li>
+    <li>Open <code>sync/transactions.csv</code> in any phone text editor, paste the line at the end, and save.</li>
+    <li>Syncthing will sync it to your PC when both devices are online.</li>
+  </ol>
+  <p class="muted" style="margin: 6px 0 0;">Works offline. No folder permission needed.</p>
+</div>
+
+<div class="card">
+  <h1>➕ New Entry</h1>
+  <label>Date</label>
+  <input type="date" id="dateInput">
+
+  <label>Type</label>
+  <div class="type-row">
+    <button class="type-btn active" id="typeIncome">Income</button>
+    <button class="type-btn danger" id="typeExpense">Expense</button>
+  </div>
+
+  <label>Category</label>
+  <select id="categorySelect"></select>
+
+  <label>Amount (₹)</label>
+  <input type="number" id="amountInput" step="0.01" min="0" placeholder="0.00">
+
+  <label>Tags</label>
+  <div id="tagChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
+  <div class="tag-input">
+    <input type="text" id="newTagInput" placeholder="e.g. swiggy, zudio">
+    <button class="btn btn-secondary" id="addTagBtn" style="width:auto; padding:8px 16px; font-size:14px;">Add</button>
+  </div>
+  <div class="muted" id="tagHint">Tap suggested tags to add. Type new tags and press Add.</div>
+
+  <label>Note</label>
+  <textarea id="noteInput" placeholder="What was the mindset behind this spend?"></textarea>
+  <div class="presets" id="notePresets"></div>
+
+  <button class="btn btn-primary" id="saveBtn">Save Entry</button>
+  <div id="status"></div>
+</div>
+
+<div class="card hidden" id="previewCard">
+  <h1>📋 Entry to Save</h1>
+  <pre id="csvPreview"></pre>
+  <div class="preview-actions">
+    <button class="btn btn-primary" id="copyBtn">Copy CSV Line</button>
+    <button class="btn btn-secondary" id="downloadBtn">Download CSV</button>
+  </div>
+  <div class="muted">Paste this line into <code>sync/transactions.csv</code> on your phone or PC.</div>
+</div>
+
+<script>
+const categories = [
+  {id:'salary',name:'Salary',type:'income',bucket:'savings'},
+  {id:'splitwise_settlement',name:'Splitwise Settlements',type:'income',bucket:'needs'},
+  {id:'parents_gift',name:'Parents / Family',type:'income',bucket:'savings'},
+  {id:'rent',name:'Rent',type:'expense',bucket:'needs'},
+  {id:'credit_card_bill',name:'Credit Card Bill',type:'expense',bucket:'needs'},
+  {id:'groceries',name:'Groceries',type:'expense',bucket:'needs'},
+  {id:'dining_delivery',name:'Dining / Delivery',type:'expense',bucket:'wants'},
+  {id:'shopping',name:'Shopping / Impulse',type:'expense',bucket:'wants'},
+  {id:'activities',name:'Activities',type:'expense',bucket:'wants'},
+  {id:'money_sent_friends',name:'Money Sent to Friends',type:'expense',bucket:'wants'},
+  {id:'pay_yourself_first',name:'Pay Yourself First',type:'expense',bucket:'savings'}
+];
+
+// Default tag suggestions (category_hint matches category id)
+const defaultTags = [
+  {name:'swiggy', category_hint:'dining_delivery'},
+  {name:'zomato', category_hint:'dining_delivery'},
+  {name:'zudio', category_hint:'shopping'},
+  {name:'amazon', category_hint:'shopping'},
+  {name:'flipkart', category_hint:'shopping'},
+  {name:'blinkit', category_hint:'groceries'},
+  {name:'bigbasket', category_hint:'groceries'},
+  {name:'uber', category_hint:'activities'},
+  {name:'ola', category_hint:'activities'},
+  {name:'netflix', category_hint:'activities'},
+  {name:'splitwise', category_hint:'splitwise_settlement'},
+  {name:'salary', category_hint:'salary'},
+  {name:'rent', category_hint:'rent'},
+  {name:'reimbursement', category_hint:'money_sent_friends'}
+];
+
+let tags = [...defaultTags];
+let selectedTags = [];
+let currentType = 'expense';
+
+const dateInput = document.getElementById('dateInput');
+const typeIncome = document.getElementById('typeIncome');
+const typeExpense = document.getElementById('typeExpense');
+const categorySelect = document.getElementById('categorySelect');
+const amountInput = document.getElementById('amountInput');
+const tagChips = document.getElementById('tagChips');
+const newTagInput = document.getElementById('newTagInput');
+const addTagBtn = document.getElementById('addTagBtn');
+const noteInput = document.getElementById('noteInput');
+const notePresets = document.getElementById('notePresets');
+const saveBtn = document.getElementById('saveBtn');
+const status = document.getElementById('status');
+const previewCard = document.getElementById('previewCard');
+const csvPreview = document.getElementById('csvPreview');
+const copyBtn = document.getElementById('copyBtn');
+const downloadBtn = document.getElementById('downloadBtn');
+
+dateInput.value = new Date().toISOString().split('T')[0];
+
+function setType(t){
+  currentType = t;
+  const isIncome = t === 'income';
+  typeIncome.className = 'type-btn' + (isIncome ? ' active' : '');
+  typeExpense.className = 'type-btn danger' + (isIncome ? '' : ' active');
+  renderCategories();
+}
+typeIncome.onclick = () => setType('income');
+typeExpense.onclick = () => setType('expense');
+
+function renderCategories(){
+  categorySelect.innerHTML = '';
+  categories.filter(c => c.type === currentType).forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    categorySelect.appendChild(o);
+  });
+  updateTagSuggestions();
+}
+
+function updateTagSuggestions(){
+  const hint = categorySelect.value;
+  tagChips.innerHTML = '';
+  const shown = new Set(selectedTags);
+  tags.filter(t => t.category_hint === hint).forEach(t => {
+    if(shown.has(t.name)) return;
+    shown.add(t.name);
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.textContent = t.name;
+    chip.onclick = () => addTag(t.name);
+    tagChips.appendChild(chip);
+  });
+  // Also show already-selected tags as removable chips
+  selectedTags.forEach(name => {
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.style.background = '#fecaca';
+    chip.style.color = '#991b1b';
+    chip.style.borderColor = '#fca5a5';
+    chip.textContent = name + ' ✕';
+    chip.onclick = () => removeTag(name);
+    tagChips.appendChild(chip);
+  });
+}
+
+function addTag(name){
+  if(!selectedTags.includes(name)){
+    selectedTags.push(name);
+    newTagInput.value = '';
+    updateTagSuggestions();
+  }
+}
+
+function removeTag(name){
+  selectedTags = selectedTags.filter(n => n !== name);
+  updateTagSuggestions();
+}
+
+addTagBtn.onclick = () => {
+  const name = newTagInput.value.trim();
+  if(name) addTag(name);
+};
+newTagInput.addEventListener('keypress', e => { if(e.key === 'Enter'){ e.preventDefault(); addTagBtn.click(); } });
+
+const presetNotes = ['Treat myself','Social obligation','Impulse buy','Necessity','Reimbursement','Forgot to log earlier'];
+notePresets.innerHTML = presetNotes.map(p => `<span class="preset" data-note="${p}">${p}</span>`).join('');
+notePresets.querySelectorAll('.preset').forEach(el => {
+  el.onclick = () => { noteInput.value = el.dataset.note; };
+});
+
+function escapeCsvField(val){
+  const s = String(val ?? '');
+  if(s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')){
+    return '"' + s.replace(/"/g,'""') + '"';
+  }
+  return s;
+}
+
+function formatCSVRow(row){
+  const fields = [
+    row.id, row.date, row.type, row.category, row.bucket, row.amount,
+    row.tags, row.note, row.device, row.created_at
+  ];
+  return fields.map(f => escapeCsvField(f)).join(',');
+}
+
+function getLastFourDigits(){
+  return Date.now().toString().slice(-4).padStart(4, '0');
+}
+
+saveBtn.onclick = () => {
+  const catId = categorySelect.value;
+  const cat = categories.find(c => c.id === catId);
+  const amount = parseFloat(amountInput.value);
+  if(!amount || amount <= 0){ status.textContent = 'Enter a valid amount.'; status.className = 'error'; return; }
+  const signed = currentType === 'expense' ? -amount : amount;
+  const dateStr = dateInput.value;
+  const row = {
+    id: `txn_${dateStr.replace(/-/g,'')}_${getLastFourDigits()}`,
+    date: dateStr,
+    type: currentType,
+    category: catId,
+    bucket: cat.bucket,
+    amount: signed,
+    tags: selectedTags.join(','),
+    note: noteInput.value.trim(),
+    device: 'phone',
+    created_at: new Date().toISOString()
+  };
+
+  // Stash in localStorage so it isn't lost if tab is closed before pasting
+  try { localStorage.setItem('silo_last_entry', JSON.stringify(row)); } catch(e){}
+
+  const csvLine = formatCSVRow(row);
+  csvPreview.textContent = csvLine;
+  previewCard.classList.remove('hidden');
+  saveBtn.disabled = true;
+  saveBtn.textContent = 'Saved — copy below';
+  status.textContent = 'Entry generated. Copy the line below and paste it into sync/transactions.csv.';
+  status.className = 'success';
+  window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+};
+
+copyBtn.onclick = async () => {
+  const text = csvPreview.textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    status.textContent = 'Copied to clipboard!';
+    status.className = 'success';
+  } catch(e){
+    status.textContent = 'Clipboard blocked — copy the text above manually.';
+    status.className = 'error';
+  }
+};
+
+downloadBtn.onclick = () => {
+  const text = csvPreview.textContent + '\n';
+  const blob = new Blob([text], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'expense_entry.csv';
+  a.click();
+  URL.revokeObjectURL(url);
+};
+
+// Restore stashed entry if present
+const stashed = localStorage.getItem('silo_last_entry');
+if(stashed){
+  try {
+    const row = JSON.parse(stashed);
+    const restoreBtn = document.createElement('button');
+    restoreBtn.className = 'btn btn-secondary';
+    restoreBtn.style.width = 'auto';
+    restoreBtn.style.padding = '8px 12px';
+    restoreBtn.style.fontSize = '14px';
+    restoreBtn.style.marginLeft = '8px';
+    restoreBtn.textContent = 'Restore last entry';
+    restoreBtn.onclick = () => {
+      dateInput.value = row.date;
+      setType(row.type);
+      categorySelect.value = row.category;
+      amountInput.value = Math.abs(row.amount).toString();
+      selectedTags = (row.tags || '').split(',').filter(Boolean);
+      noteInput.value = row.note || '';
+      updateTagSuggestions();
+      status.textContent = 'Last entry restored.';
+      status.className = 'success';
+      localStorage.removeItem('silo_last_entry');
+      setTimeout(() => status.textContent = '', 3000);
+    };
+    status.parentNode.insertBefore(restoreBtn, status.nextSibling);
+  } catch(e){ /* ignore bad stash */ }
+}
+
+renderCategories();
+setType('expense');
+</script>
+</body>
+</html>
