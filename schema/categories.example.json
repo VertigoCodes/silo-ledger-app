@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "categories": [
+    {"id": "salary", "name": "Salary", "type": "income", "bucket": "savings", "envelope_capped": false, "monthly_cap": null},
+    {"id": "splitwise_settlement", "name": "Splitwise Settlements", "type": "income", "bucket": "needs", "envelope_capped": false, "monthly_cap": null},
+    {"id": "parents_gift", "name": "Parents / Family", "type": "income", "bucket": "savings", "envelope_capped": false, "monthly_cap": null},
+    {"id": "rent", "name": "Rent", "type": "expense", "bucket": "needs", "envelope_capped": false, "monthly_cap": null},
+    {"id": "credit_card_bill", "name": "Credit Card Bill", "type": "expense", "bucket": "needs", "envelope_capped": false, "monthly_cap": null},
+    {"id": "groceries", "name": "Groceries", "type": "expense", "bucket": "needs", "envelope_capped": false, "monthly_cap": null},
+    {"id": "dining_delivery", "name": "Dining / Delivery", "type": "expense", "bucket": "wants", "envelope_capped": true, "monthly_cap": 8000},
+    {"id": "shopping", "name": "Shopping / Impulse", "type": "expense", "bucket": "wants", "envelope_capped": true, "monthly_cap": 5000},
+    {"id": "activities", "name": "Activities", "type": "expense", "bucket": "wants", "envelope_capped": false, "monthly_cap": null},
+    {"id": "money_sent_friends", "name": "Money Sent to Friends", "type": "expense", "bucket": "wants", "envelope_capped": false, "monthly_cap": null},
+    {"id": "pay_yourself_first", "name": "Pay Yourself First", "type": "expense", "bucket": "savings", "envelope_capped": false, "monthly_cap": null}
+  ]
+}

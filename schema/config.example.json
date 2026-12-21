@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "currency": "INR",
+  "currency_symbol": "₹",
+  "default_savings_percent": 20,
+  "needs_target_pct": 50,
+  "wants_target_pct": 30,
+  "savings_target_pct": 20,
+  "month_start_day": 1,
+  "timezone": "Asia/Kolkata"
+}
