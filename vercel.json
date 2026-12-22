@@ -1,9 +1,11 @@
 {
   "version": 2,
   "builds": [
-    { "src": "api/transactions.py", "use": "@vercel/python" }
+    { "src": "api/transactions.py", "use": "@vercel/python" },
+    { "src": "app/phone/index.html", "use": "@vercel/static" }
   ],
   "routes": [
-    { "src": "/api/transactions", "dest": "/api/transactions.py" }
+    { "src": "/api/transactions", "dest": "/api/transactions.py" },
+    { "src": "/(.*)", "dest": "/app/phone/index.html" }
   ]
 }
