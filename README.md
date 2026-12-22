@@ -2,7 +2,7 @@
 
 Hybrid method: **Pay Yourself First** (automate savings on payday) + **50/30/20** (high-level benchmark) + **Envelope caps** (only 1–2 overspend categories).
 
-Stack: plain-text CSV/JSON + Syncthing (peer-to-peer, no cloud) + optional local encryption.
+Stack: plain-text CSV/JSON (canonical, local) + Vercel + MongoDB Atlas (cloud staging for mobile entry) + optional local encryption.
 
 ## Project layout
 
@@ -10,18 +10,27 @@ All paths below are relative to the project root (`silo-ledger-app/`).
 
 | Path | Purpose | Git? |
 |------|---------|------|
-| `app/` | Phone HTML form + PC Python review script | Yes |
+| `app/` | Phone HTML form + PC Python scripts | Yes |
+| `api/` | Vercel serverless API (cloud staging) | Yes |
 | `schema/` | Template `config.json` / `categories.json` | Yes |
-| `sync/` | **Live data** — synced between phone and PC via Syncthing | **No (gitignored)** |
-| `backups/` | Manual encrypted exports | **No (gitignored)** |
+| `sync/` | **Canonical live data** — CSV ledger on your PC | **No (gitignored)** |
+| `backups/` | Manual encrypted monthly exports | **No (gitignored)** |
+
+## Data flow
+
+```
+Mobile Web (Vercel) ──► API ──► MongoDB Atlas (staging) ──► Local sync.py ──► sync/transactions.csv (canonical)
+```
+
+1. **Mobile:** Open the Vercel-hosted website, enter an expense, tap Save. Entry is POSTed to the Vercel API and stored in MongoDB Atlas as a pending transaction.
+2. **Desktop:** Run `python app/pc/sync.py`. It fetches pending transactions from MongoDB, validates them, appends to `sync/transactions.csv`, marks them synced in MongoDB, and runs 50/30/20 + envelope calculations.
+3. **Review:** Run `python app/pc/review.py` to see gauges and filters. Run `python app/pc/entry.py` for PC-side entry.
 
 ## The five data files (inside `sync/`)
 
-All files are plain text. `transactions.csv` and `paychecks.csv` are **append-only**: you never edit or delete a row once written.
+All files are plain text. `transactions.csv` and `paychecks.csv` are **append-only**.
 
 ### `config.json` — Global settings
-
-Edited rarely.
 
 ```json
 {
@@ -37,21 +46,7 @@ Edited rarely.
 }
 ```
 
-| Field | Rules |
-|-------|-------|
-| `schema_version` | Bump only if you change the file format |
-| `currency` | ISO 4217 code (INR, USD, EUR, etc.) |
-| `currency_symbol` | Display symbol |
-| `default_savings_percent` | 0–100. Used by Payday calculator |
-| `needs_target_pct` | 50 for the 50/30/20 benchmark |
-| `wants_target_pct` | 30 |
-| `savings_target_pct` | 20 |
-| `month_start_day` | 1–31. Day your budget month resets |
-| `timezone` | IANA timezone for `created_at` timestamps |
-
 ### `categories.json` — Category master
-
-Defines buckets and envelope caps. Only set `envelope_capped: true` on your 1–2 overspend categories.
 
 ```json
 {
@@ -72,214 +67,117 @@ Defines buckets and envelope caps. Only set `envelope_capped: true` on your 1–
 }
 ```
 
-| Field | Rules |
-|-------|-------|
-| `id` | Short, unique, no spaces. Foreign key for transactions. |
-| `name` | Human-readable display name |
-| `type` | `"income"` or `"expense"` |
-| `bucket` | `"needs"`, `"wants"`, or `"savings"` |
-| `envelope_capped` | `true` only for capped categories |
-| `monthly_cap` | Number or `null` |
-
 ### `transactions.csv` — Append-only ledger
-
-One row per money movement. Amount is **signed**: positive for income, negative for expense.
 
 ```csv
 id,date,type,category,bucket,amount,tags,note,device,created_at
 txn_20261221_001,2026-12-21,expense,dining_delivery,wants,-450,swiggy,dinner with friends,phone,2026-12-21T13:05:00+05:30
-txn_20261221_002,2026-12-21,expense,grocery,needs,-1200,,Weekly ration,phone,2026-12-21T18:30:00+05:30
-txn_20261225_001,2026-12-25,income,salary,savings,50000,,Dec salary,pc,2026-12-25T09:00:00+05:30
-txn_20261225_002,2026-12-25,expense,pay_yourself_first,savings,-10000,,20% savings transfer,pc,2026-12-25T09:05:00+05:30
 ```
 
-| Column | Rules |
-|--------|-------|
-| `id` | `txn_YYYYMMDD_NNN` — sortable, unique |
-| `date` | `YYYY-MM-DD` |
-| `type` | `"income"` or `"expense"` |
-| `category` | Must match an `id` in `categories.json` |
-| `bucket` | Must match the category's bucket |
-| `amount` | Signed number (expenses negative) |
-| `tags` | Comma-separated tag names. Empty allowed. Example: `swiggy,weekend`. If a tag contains a comma, wrap the whole field in double quotes. |
-| `note` | Free text. Optional but encouraged. |
-| `device` | `"phone"` or `"pc"` — where the entry was created |
-| `created_at` | ISO 8601 with timezone offset |
-
-**Correction rule:** If you enter a wrong row, do not edit or delete it. Append a new row with the opposite sign and note `"correction for txn_YYYYMMDD_NNN"`. The original stays for audit.
-
-### `paychecks.csv` — Payday log (Pay Yourself First)
+### `paychecks.csv` — Payday log
 
 ```csv
 id,date_received,gross_amount,savings_percent,savings_amount,transfer_status,note,device,created_at
 py_20261225_001,2026-12-25,50000,20,10000,planned,Salary received,pc,2026-12-25T09:00:00+05:30
-py_20261225_002,2026-12-26,50000,20,10000,done,Transfer completed,pc,2026-12-26T10:15:00+05:30
 ```
 
-Workflow: on payday add a `planned` row. Move the money in your real bank app, then add a `done` row (same `gross_amount`, new `id`). The app reads the latest row per paycheck date as current status.
-
-| Column | Rules |
-|--------|-------|
-| `id` | `py_YYYYMMDD_NNN` — unique, sortable |
-| `date_received` | `YYYY-MM-DD` |
-| `gross_amount` | Positive. Salary before deductions |
-| `savings_percent` | 0–100. Usually matches `config.default_savings_percent` |
-| `savings_amount` | `gross_amount × savings_percent / 100` |
-| `transfer_status` | `"planned"` or `"done"` |
-| `note` | Free text |
-| `device` | `"phone"` or `"pc"` |
-| `created_at` | ISO 8601 with timezone |
-
 ### `tags.csv` — Tag master list
-
-This is the dictionary your apps use for autocomplete and desktop filtering.
 
 ```csv
 id,name,category_hint,created_at,times_used
 tag_001,swiggy,dining_delivery,2026-12-21T13:05:00+05:30,12
-tag_002,zudio,shopping,2026-12-22T10:00:00+05:30,3
-tag_003,football,activities,2026-12-23T18:00:00+05:30,1
 ```
 
-| Column | Rules |
-|--------|-------|
-| `id` | `tag_NNN` — unique, sortable |
-| `name` | The tag text shown to you (e.g., `swiggy`) |
-| `category_hint` | Which category this tag usually belongs to (helps the phone app suggest tags) |
-| `created_at` | When the tag was first used |
-| `times_used` | Incremented by the app each time a transaction uses this tag |
+## Pay Yourself First
 
-## Pay Yourself First — Confirmed with Example
-
-**What it is:**  
-You move your savings **before** you budget anything else. Instead of *"Income − Expenses = Savings"* (where savings is whatever is left over, often zero), you use:
+Move savings **before** budgeting anything else:
 
 > **Income − Savings = Amount available to spend**
 
-This guarantees your savings target is hit first. Everything else (rent, food, dining, shopping) competes for what remains.
+Example (₹50,000 salary, 20% savings):
+- Gross salary: +₹50,000
+- Pay Yourself First: −₹10,000
+- Remaining to budget: ₹40,000
+- Needs: −₹25,000 | Wants: −₹10,000 | Leftover: ₹5,000
 
-**Numeric example (₹50,000 salary, 20% savings target):**
+## Setup
 
-| Step | Amount | What happens |
-|------|--------|--------------|
-| Gross salary | +₹50,000 | Hits your account on payday |
-| Pay Yourself First transfer | −₹10,000 | Moved to savings vault immediately |
-| Remaining to budget | ₹40,000 | This is your pool for needs + wants |
-| Needs (rent, groceries, CC bill) | −₹25,000 | |
-| Wants (dining, shopping, activities) | −₹10,000 | Within your envelope caps |
-| Leftover | ₹5,000 | Buffer or roll to next month |
+### One-time (PC)
 
-If you had used the old method (*spend first, save what’s left*), you might easily spend ₹45,000 and save only ₹5,000. Pay Yourself First locks in the ₹10,000 no matter what.
+1. Clone or unzip the repo to `silo-ledger-app/`.
+2. Copy `schema/config.example.json` → `sync/config.json` and edit currency/timezone if needed.
+3. Copy `schema/categories.example.json` → `sync/categories.json` and tweak envelope caps.
+4. Create empty CSV files with headers (see schema files for examples):
+   - `sync/transactions.csv`
+   - `sync/paychecks.csv`
+   - `sync/tags.csv`
+5. Install Python dependencies:
+   ```powershell
+   pip install -r requirements.txt
+   ```
 
-## Budgeting Logic (Computed by the App, Not Stored)
+### One-time (Vercel + MongoDB)
 
-1. **Pay Yourself First:** `savings_amount = gross × default_savings_percent`. This is subtracted before the 50/30/20 split.
-2. **50/30/20:** Monthly spending by bucket ÷ post-savings income.
-   - Needs ≤ 50%
-   - Wants ≤ 30%
-   - Savings ≥ 20%
-3. **Envelope caps:** For capped categories only, `remaining = monthly_cap − SUM(amount)` for the current month. When `remaining ≤ 0`, the phone app warns hard stop.
+1. Create a MongoDB Atlas cluster (free M0 tier) and get your connection string.
+2. Create a Vercel account and connect this repo.
+3. In Vercel project settings, add Environment Variables:
+   - `MONGODB_URI` — your MongoDB Atlas connection string
+   - `DB_NAME` — database name (default: `silo_ledger`)
+4. Deploy. Note your Vercel URL (e.g., `https://silo-ledger.vercel.app`).
+5. Open `app/phone/index.html` and update `API_BASE` to your Vercel URL:
+   ```javascript
+   const API_BASE = 'https://your-vercel-app.vercel.app/api';
+   ```
 
-## Tagging & Notes Policy
+### Daily workflow
 
-**Tags:** Optional, autocomplete-driven. Stored in `tags.csv` and referenced in `transactions.csv`. New tags typed on the phone are auto-added to `tags.csv`. The desktop app can filter any expense by tag.
-
-**Notes:** Optional but encouraged. To reduce friction:
-- Make notes optional — you can save a transaction with an empty note.
-- Use one-tap preset notes on the phone (`Treat myself`, `Social obligation`, `Impulse buy`, `Necessity`, `Reimbursement`).
-- The PC review script can highlight any expense above a threshold (e.g., >₹500) that has no note.
-
-## Sync Architecture (Syncthing)
-
-- Install Syncthing on phone and PC. Pair them once.
-- Share the `silo-ledger-app/sync/` folder between both devices.
-- **Laptop off scenario:** You add expenses on phone while laptop is shut down. Syncthing on phone holds the changes. The next time the laptop is on and both devices reach each other (same Wi-Fi or via Syncthing relay), the new lines flow to the laptop automatically. Nothing is lost.
-- Because `transactions.csv` is append-only, Syncthing merges cleanly even if both devices add rows simultaneously. No database corruption.
-
-## Phone App — How It Works (Mobile Flow)
-
-The phone app (`app/phone/index.html`) is a single-file offline HTML page. It does **not** use `window.showDirectoryPicker()` because that API is not available on mobile browsers (iOS Safari, Android Chrome).
-
-**Daily workflow on phone (< 30 seconds):**
-1. Open `app/phone/index.html` (works offline in any browser).
+**On mobile (< 30 seconds):**
+1. Open the Vercel website on your phone.
 2. Enter date, type, category, amount, tags, note.
-3. Tap **Save Entry**. The app generates a correctly formatted CSV line.
-4. Tap **Copy CSV Line** (or download `expense_entry.csv`).
-5. Open `sync/transactions.csv` in any phone text editor and paste the new line at the end of the file. Save the file.
-6. Syncthing detects the change and pushes it to your PC when both devices are online.
+3. Tap Save Entry → entry is sent to MongoDB staging.
+4. (Offline? Entry is queued locally and retried when you're back online.)
 
-This keeps the phone app truly offline and dependency-free. Syncthing is the only sync mechanism — no cloud, no APIs, no accounts.
+**On desktop (payday + weekly review):**
+1. Set `MONGODB_URI` environment variable.
+2. Run `python app/pc/sync.py` — pulls pending entries from MongoDB, appends to `sync/transactions.csv`, clears MongoDB staging.
+3. Run `python app/pc/review.py` — see 50/30/20 gauges + envelope balances.
+4. (Optional) Run `python app/pc/entry.py` for PC-side entry form at `http://localhost:5000`.
+5. Monthly: `sync.py` exports CSV + PDF snapshots to `backups/`.
 
-## Daily Workflow
+## Scripts
 
-**On phone (spending, < 30 seconds):**
-1. Open `app/phone/index.html` (works offline in any browser).
-2. Enter date, type, category, amount, tags, note.
-3. Save → copy the CSV line → paste into `sync/transactions.csv` using any phone text editor → Syncthing pushes to PC when online.
-
-**On PC (payday + weekly review):**
-1. Log paycheck → app calculates savings transfer.
-2. Move money in real banking app → mark paycheck `done`.
-3. Run `app/pc/review.py` → see 50/30/20 gauges + envelope balances + tag/category filters.
-4. Monthly: export snapshot PDF/CSV to `backups/`.
+| Script | Purpose |
+|--------|---------|
+| `app/pc/sync.py` | MongoDB → CSV sync + calculations + backups export |
+| `app/pc/review.py` | 50/30/20 gauges, envelope balances, tag/category filters |
+| `app/pc/entry.py` | PC-side local web entry form (`http://localhost:5000`) |
 
 ## Security & Long-Term Safety
 
-- **Offline only.** No bank APIs, no cloud storage, no subscriptions.
-- **At rest:** Rely on device encryption (Android lock + BitLocker/FileVault on PC). For extra protection, wrap `sync/` in Cryptomator before Syncthing touches it.
-- **Backups:** Once a month, copy `sync/` to an encrypted USB stick stored elsewhere. Test restoring once a year.
-- **Longevity:** CSV/JSON open in Notepad, Excel, or any text editor in 20 years even if the custom app disappears.
+- **Canonical data** lives in `sync/` as CSV/JSON — opens in any text editor in 20 years.
+- **MongoDB is transient staging only** — entries are cleared after sync to CSV.
+- **At rest:** Rely on device encryption (Android lock + BitLocker/FileVault on PC). Wrap `sync/` in Cryptomator for extra protection.
+- **Backups:** `sync.py` exports CSV + PDF to `backups/` monthly. Copy to encrypted USB.
 
 ## Git Policy
 
-- Commit: `README.md`, `EXPENSE_TRACKER_SPEC.md`, `.gitignore`, `app/`, `schema/`, `LICENSE`.
+- Commit: `README.md`, `EXPENSE_TRACKER_SPEC.md`, `.gitignore`, `app/`, `api/`, `schema/`, `vercel.json`, `requirements.txt`.
 - Ignore: `sync/*`, `backups/*`, OS/editor temp files.
-- Reason: your financial history is private and should never live on a remote git server. Git backs up the *code and structure*, not the data.
+- Reason: financial history never touches git.
 
 ## Disaster Recovery
 
 1. Reinstall app code from git.
 2. Copy `schema/*.example.json` into `sync/` as `config.json` and `categories.json`.
-3. Restore latest `transactions.csv`, `paychecks.csv`, and `tags.csv` from your encrypted USB backup or from the other Syncthing device.
-4. Resume.
+3. Restore latest CSV files from encrypted USB backup.
+4. Reconfigure Vercel + MongoDB environment variables.
+5. Resume.
 
 ## Maintenance Checklist
 
-- [ ] Phone and PC Syncthing running and paired.
-- [ ] `sync/` folder shared between both devices.
+- [ ] Vercel API deployed and `MONGODB_URI` set.
+- [ ] `MONGODB_URI` set on desktop for `sync.py`.
 - [ ] `categories.json` has no more than 2 envelope-capped categories.
-- [ ] Monthly backup to encrypted USB completed.
+- [ ] Monthly backup (CSV + PDF) to encrypted USB completed.
 - [ ] Yearly restore test completed.
 - [ ] Paychecks marked `done` after real bank transfer.
-
-## Sync Behavior — Laptop Off Scenario
-
-1. You add an expense on your phone while the laptop is shut down.
-2. You copy the CSV line from the phone app and paste it into `sync/transactions.csv` using any phone text editor.
-3. Syncthing on your phone marks `transactions.csv` as "out of sync" and holds the change locally.
-4. Nothing is lost.
-5. The next time you turn on your laptop and both devices reach each other (same Wi-Fi or via Syncthing relay over internet), Syncthing pushes the new lines to the laptop automatically.
-6. Your laptop app reads the updated `transactions.csv` and everything is current.
-
-Because only append-only lines are added, there are no conflicts even if both devices add rows while offline from each other.
-
-## How to Initialize (One-Time)
-
-1. Create the folder tree above on your PC.
-2. Copy `schema/config.example.json` → `sync/config.json` and edit currency/timezone if needed.
-3. Copy `schema/categories.example.json` → `sync/categories.json` and tweak envelope caps to match your overspend categories.
-4. Create empty `sync/transactions.csv` with header:
-   ```
-   id,date,type,category,bucket,amount,tags,note,device,created_at
-   ```
-5. Create empty `sync/paychecks.csv` with header:
-   ```
-   id,date_received,gross_amount,savings_percent,savings_amount,transfer_status,note,device,created_at
-   ```
-6. Create empty `sync/tags.csv` with header:
-   ```
-   id,name,category_hint,created_at,times_used
-   ```
-7. Add `.gitkeep` files inside `sync/` and `backups/` so the folders exist structurally even when empty.
-8. Install Syncthing on PC and phone; share the `silo-ledger-app/sync/` folder.
-9. On phone, open `app/phone/index.html` and start logging.
