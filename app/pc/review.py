@@ -12,58 +12,24 @@ Run from the project root (silo-ledger-app/):
     python app/pc/review.py --category dining_delivery --envelopes
 """
 
-import csv
-import json
 import argparse
 import sys
-from datetime import date, datetime
+from datetime import datetime
 from pathlib import Path
 from collections import defaultdict
 
+# Ensure project root is on sys.path so we can import app.shared.helpers
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
-def load_json(path):
-    with open(path, 'r', encoding='utf-8') as f:
-        return json.load(f)
-
-
-def load_csv(path):
-    rows = []
-    if not path.exists():
-        return rows
-    with open(path, 'r', encoding='utf-8', newline='') as f:
-        reader = csv.DictReader(f)
-        for row in reader:
-            rows.append(row)
-    return rows
-
-
-def month_bounds(config, target_month=None):
-    """Return (start_date, end_date, month_label) for the current budget month."""
-    today = date.today()
-    if target_month:
-        y, m = map(int, target_month.split('-'))
-    else:
-        y, m = today.year, today.month
-    start_day = int(config.get('month_start_day', 1))
-
-    # If today is before the month_start_day, we're still in the previous budget month
-    if today.day < start_day:
-        if m == 1:
-            y -= 1
-            m = 12
-        else:
-            m -= 1
-
-    start = date(y, m, start_day)
-    if m == 12:
-        next_start = date(y + 1, 1, start_day)
-    else:
-        next_start = date(y, m + 1, start_day)
-    return start, next_start, f"{y:04d}-{m:02d}"
-
-
-def fmt(amount, symbol='₹'):
-    return f"{symbol}{amount:,.2f}"
+from app.shared.helpers import (
+    load_json,
+    load_csv,
+    month_bounds,
+    fmt,
+    aggregate_by_bucket,
+    aggregate_by_category,
+    aggregate_by_tag,
+)
 
 
 def main():
@@ -82,7 +48,6 @@ def main():
     transactions = load_csv(sync / 'transactions.csv')
     paychecks = load_csv(sync / 'paychecks.csv')
 
-    cat_map = {c['id']: c for c in categories}
     symbol = config.get('currency_symbol', '₹')
 
     start, end, month_label = month_bounds(config, args.month)
@@ -127,19 +92,10 @@ def main():
 
     post_savings_income = income - savings_done
 
-    # Bucket / category / tag breakdown
-    bucket_spent = defaultdict(float)
-    category_spent = defaultdict(float)
-    tag_spent = defaultdict(float)
-
-    for t in expenses:
-        amt = abs(float(t['amount']))
-        bucket = t.get('bucket', 'unknown')
-        cat = t.get('category', 'unknown')
-        bucket_spent[bucket] += amt
-        category_spent[cat] += amt
-        for tag in [x.strip() for x in (t.get('tags') or '').split(',') if x.strip()]:
-            tag_spent[tag] += amt
+    # Aggregation via shared helpers
+    bucket_spent = aggregate_by_bucket(expenses)
+    category_spent = aggregate_by_category(expenses)
+    tag_spent = aggregate_by_tag(expenses)
 
     # Output
     print(f"\n=== Budget Review: {month_label} ===")

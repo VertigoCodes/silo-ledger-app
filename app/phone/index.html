@@ -5,55 +5,103 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Silo Ledger — New Entry</title>
 <style>
+  :root {
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --text: #111827;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --chip-bg: #eef2ff;
+    --chip-text: #1e3a8a;
+    --chip-border: #c7d2fe;
+    --input-bg: #ffffff;
+    --input-border: #d1d5db;
+    --preset-bg: #f3f4f6;
+    --preset-border: #d1d5db;
+  }
+
+  [data-theme="dark"] {
+    --bg: #0f172a;
+    --card: #1e293b;
+    --text: #f1f5f9;
+    --muted: #94a3b8;
+    --border: #334155;
+    --primary: #3b82f6;
+    --primary-hover: #2563eb;
+    --danger: #ef4444;
+    --success: #22c55e;
+    --chip-bg: #1e3a8a;
+    --chip-text: #bfdbfe;
+    --chip-border: #3b82f6;
+    --input-bg: #334155;
+    --input-border: #475569;
+    --preset-bg: #334155;
+    --preset-border: #475569;
+  }
+
   * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; background: #f5f5f5; color: #111; }
-  .card { background: #fff; border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); }
-  h1 { font-size: 18px; margin: 0 0 12px; }
-  h2 { font-size: 15px; margin: 0 0 8px; color: #374151; }
-  label { font-size: 13px; font-weight: 600; color: #555; display: block; margin: 10px 0 6px; }
-  input, select, textarea { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; font-size: 16px; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
+  .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 1px solid var(--border); }
+  h1 { font-size: 18px; margin: 0 0 12px; color: var(--text); }
+  h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); }
+  label { font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin: 10px 0 6px; }
+  input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--input-border); border-radius: 8px; font-size: 16px; background: var(--input-bg); color: var(--text); }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
   textarea { min-height: 80px; resize: vertical; }
   .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 17px; font-weight: 700; cursor: pointer; }
   .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-  .btn-primary { background: #2563eb; color: #fff; }
-  .btn-secondary { background: #e5e7eb; color: #111; }
-  .btn-danger { background: #dc2626; color: #fff; }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:not(:disabled):hover { background: var(--primary-hover); }
+  .btn-secondary { background: var(--preset-bg); color: var(--text); border: 1px solid var(--preset-border); }
+  .btn-secondary:hover { background: #e5e7eb; }
+  [data-theme="dark"] .btn-secondary:hover { background: #475569; }
   .type-row { display: flex; gap: 8px; margin-bottom: 4px; }
-  .type-btn { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 8px; background: #fff; font-size: 16px; font-weight: 600; cursor: pointer; }
-  .type-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
-  .type-btn.active.danger { background: #dc2626; border-color: #dc2626; }
-  .chip { display: inline-block; background: #eef2ff; color: #1e3a8a; padding: 6px 10px; border-radius: 20px; margin: 4px 4px 0 0; font-size: 13px; cursor: pointer; border: 1px solid #c7d2fe; }
-  .chip.removed { opacity: 0.5; }
+  .type-btn { flex: 1; padding: 10px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--input-bg); color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer; }
+  .type-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .type-btn.active.danger { background: var(--danger); border-color: var(--danger); }
+  .chip { display: inline-block; background: var(--chip-bg); color: var(--chip-text); padding: 6px 10px; border-radius: 20px; margin: 4px 4px 0 0; font-size: 13px; cursor: pointer; border: 1px solid var(--chip-border); }
+  .chip.removed { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
   .tag-input { display: flex; gap: 6px; margin-top: 8px; }
   .tag-input input { flex: 1; }
   .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .preset { padding: 6px 10px; background: #f3f4f6; border: 1px solid #d1d5db; border-radius: 20px; font-size: 12px; cursor: pointer; }
+  .preset { padding: 6px 10px; background: var(--preset-bg); border: 1px solid var(--preset-border); border-radius: 20px; font-size: 12px; cursor: pointer; color: var(--text); }
   .preset:hover { background: #e5e7eb; }
+  [data-theme="dark"] .preset:hover { background: #475569; }
   #status { margin-top: 10px; font-size: 13px; min-height: 20px; }
-  .success { color: #16a34a; }
-  .error { color: #dc2626; }
-  .muted { font-size: 12px; color: #6b7280; }
-  .info { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; }
-  .info code { background: #fff; padding: 2px 4px; border-radius: 4px; font-family: monospace; }
+  .success { color: var(--success); }
+  .error { color: var(--danger); }
+  .muted { font-size: 12px; color: var(--muted); }
+  .info { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; color: var(--text); }
+  [data-theme="dark"] .info { background: #451a03; border-color: #78350f; color: #fcd34d; }
   .hidden { display: none; }
-  pre { white-space: pre-wrap; background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 13px; margin: 8px 0; }
+  pre { white-space: pre-wrap; background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 13px; margin: 8px 0; color: var(--text); border: 1px solid var(--border); }
+  [data-theme="dark"] pre { background: #0f172a; border-color: #334155; }
   .preview-actions { display: flex; gap: 8px; }
   .preview-actions .btn { flex: 1; }
-  hr { border: none; border-top: 1px solid #e5e7eb; margin: 16px 0; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+  .toast.info { background: var(--primary); }
+  .theme-toggle { position: fixed; top: 12px; right: 12px; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; z-index: 100; }
+  .offline-badge { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--danger); color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 100; display: none; }
+  .offline-badge.show { display: block; }
 </style>
 </head>
 <body>
 
+<button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">🌙</button>
+<div class="offline-badge" id="offlineBadge">Offline — entries queued</div>
+
 <div class="card info">
-  <strong>How to save on mobile:</strong>
-  <ol style="margin: 6px 0 0; padding-left: 18px;">
-    <li>Fill in the entry below and tap <strong>Save Entry</strong>.</li>
-    <li>Tap <strong>Copy CSV Line</strong> (or <strong>Download CSV</strong>).</li>
-    <li>Open <code>sync/transactions.csv</code> in any phone text editor, paste the line at the end, and save.</li>
-    <li>Syncthing will sync it to your PC when both devices are online.</li>
-  </ol>
-  <p class="muted" style="margin: 6px 0 0;">Works offline. No folder permission needed.</p>
+  <strong>Silo Ledger</strong> — Pay Yourself First • 50/30/20 • Envelope caps
+  <p class="muted" style="margin: 6px 0 0;">Entries are sent to your cloud staging area. Run the local sync app on your desktop to pull them into your CSV ledger.</p>
 </div>
 
 <div class="card">
@@ -96,10 +144,83 @@
     <button class="btn btn-primary" id="copyBtn">Copy CSV Line</button>
     <button class="btn btn-secondary" id="downloadBtn">Download CSV</button>
   </div>
-  <div class="muted">Paste this line into <code>sync/transactions.csv</code> on your phone or PC.</div>
+  <div class="muted">Fallback: paste this line into <code>sync/transactions.csv</code> if the API is unavailable.</div>
 </div>
 
+<div class="toast" id="toast"></div>
+
 <script>
+// --- Configuration ---
+const API_BASE = 'https://your-vercel-app.vercel.app/api'; // <-- Replace with your Vercel URL
+const CATEGORIES_ENDPOINT = null; // Categories are embedded below (no API for categories yet)
+
+// --- Theme ---
+const themeToggle = document.getElementById('themeToggle');
+const offlineBadge = document.getElementById('offlineBadge');
+
+function applyTheme(theme){
+  document.documentElement.setAttribute('data-theme', theme);
+  themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+  localStorage.setItem('silo_theme', theme);
+}
+
+const savedTheme = localStorage.getItem('silo_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+applyTheme(savedTheme);
+themeToggle.onclick = () => {
+  const current = document.documentElement.getAttribute('data-theme');
+  applyTheme(current === 'dark' ? 'light' : 'dark');
+};
+
+// --- Offline detection ---
+function updateOfflineUI(){
+  if(!navigator.onLine){
+    offlineBadge.classList.add('show');
+  } else {
+    offlineBadge.classList.remove('show');
+  }
+}
+window.addEventListener('online', () => { updateOfflineUI(); processQueue(); });
+window.addEventListener('offline', updateOfflineUI);
+updateOfflineUI();
+
+// --- Queue for offline entries ---
+const QUEUE_KEY = 'silo_pending_queue';
+function getQueue(){
+  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch(e){ return []; }
+}
+function setQueue(q){
+  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch(e){}
+}
+function addToQueue(entry){
+  const q = getQueue();
+  q.push({ ...entry, queued_at: new Date().toISOString() });
+  setQueue(q);
+}
+async function processQueue(){
+  if(!navigator.onLine) return;
+  const q = getQueue();
+  if(q.length === 0) return;
+  const remaining = [];
+  for(const item of q){
+    try {
+      const res = await fetch(`${API_BASE}/transactions`, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(item.entry),
+      });
+      if(res.ok){
+        showToast('Synced queued entry', 'success');
+      } else {
+        remaining.push(item);
+      }
+    } catch(e){
+      remaining.push(item);
+    }
+  }
+  setQueue(remaining);
+}
+
+// --- Categories (embedded, same as original) ---
 const categories = [
   {id:'salary',name:'Salary',type:'income',bucket:'savings'},
   {id:'splitwise_settlement',name:'Splitwise Settlements',type:'income',bucket:'needs'},
@@ -114,7 +235,6 @@ const categories = [
   {id:'pay_yourself_first',name:'Pay Yourself First',type:'expense',bucket:'savings'}
 ];
 
-// Default tag suggestions (category_hint matches category id)
 const defaultTags = [
   {name:'swiggy', category_hint:'dining_delivery'},
   {name:'zomato', category_hint:'dining_delivery'},
@@ -152,8 +272,15 @@ const previewCard = document.getElementById('previewCard');
 const csvPreview = document.getElementById('csvPreview');
 const copyBtn = document.getElementById('copyBtn');
 const downloadBtn = document.getElementById('downloadBtn');
+const toast = document.getElementById('toast');
 
 dateInput.value = new Date().toISOString().split('T')[0];
+
+function showToast(msg, type='info'){
+  toast.textContent = msg;
+  toast.className = 'toast show ' + type;
+  setTimeout(() => { toast.className = 'toast'; }, 3000);
+}
 
 function setType(t){
   currentType = t;
@@ -189,13 +316,9 @@ function updateTagSuggestions(){
     chip.onclick = () => addTag(t.name);
     tagChips.appendChild(chip);
   });
-  // Also show already-selected tags as removable chips
   selectedTags.forEach(name => {
     const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.style.background = '#fecaca';
-    chip.style.color = '#991b1b';
-    chip.style.borderColor = '#fca5a5';
+    chip.className = 'chip removed';
     chip.textContent = name + ' ✕';
     chip.onclick = () => removeTag(name);
     tagChips.appendChild(chip);
@@ -247,7 +370,20 @@ function getLastFourDigits(){
   return Date.now().toString().slice(-4).padStart(4, '0');
 }
 
-saveBtn.onclick = () => {
+async function saveToAPI(row){
+  const res = await fetch(`${API_BASE}/transactions`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify(row),
+  });
+  if(!res.ok){
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || `HTTP ${res.status}`);
+  }
+  return await res.json();
+}
+
+saveBtn.onclick = async () => {
   const catId = categorySelect.value;
   const cat = categories.find(c => c.id === catId);
   const amount = parseFloat(amountInput.value);
@@ -261,34 +397,63 @@ saveBtn.onclick = () => {
     category: catId,
     bucket: cat.bucket,
     amount: signed,
-    tags: selectedTags.join(','),
+    tags: selectedTags,
     note: noteInput.value.trim(),
     device: 'phone',
-    created_at: new Date().toISOString()
+    created_at: new Date().toISOString(),
+    synced: false,
+    rev: 1,
   };
 
-  // Stash in localStorage so it isn't lost if tab is closed before pasting
+  // Stash in localStorage as fallback
   try { localStorage.setItem('silo_last_entry', JSON.stringify(row)); } catch(e){}
 
   const csvLine = formatCSVRow(row);
   csvPreview.textContent = csvLine;
-  previewCard.classList.remove('hidden');
+
   saveBtn.disabled = true;
-  saveBtn.textContent = 'Saved — copy below';
-  status.textContent = 'Entry generated. Copy the line below and paste it into sync/transactions.csv.';
-  status.className = 'success';
-  window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+  saveBtn.textContent = 'Saving…';
+
+  try {
+    if(!navigator.onLine){
+      addToQueue({ entry: row });
+      status.textContent = 'Offline — entry queued for sync.';
+      status.className = 'info';
+      showToast('Entry queued (offline)', 'info');
+      previewCard.classList.remove('hidden');
+      saveBtn.textContent = 'Entry Queued';
+      saveBtn.disabled = false;
+      window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+      return;
+    }
+
+    const result = await saveToAPI(row);
+    status.textContent = 'Entry sent to staging!';
+    status.className = 'success';
+    showToast('Entry saved', 'success');
+    previewCard.classList.remove('hidden');
+    saveBtn.textContent = 'Sent — copy below';
+    saveBtn.disabled = false;
+    window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+  } catch(e){
+    status.textContent = 'Save failed: ' + e.message;
+    status.className = 'error';
+    showToast('Save failed', 'error');
+    // Fallback: show preview so user can copy manually
+    previewCard.classList.remove('hidden');
+    saveBtn.textContent = 'Save Failed — copy below';
+    saveBtn.disabled = false;
+    window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+  }
 };
 
 copyBtn.onclick = async () => {
   const text = csvPreview.textContent;
   try {
     await navigator.clipboard.writeText(text);
-    status.textContent = 'Copied to clipboard!';
-    status.className = 'success';
+    showToast('Copied to clipboard', 'success');
   } catch(e){
-    status.textContent = 'Clipboard blocked — copy the text above manually.';
-    status.className = 'error';
+    showToast('Clipboard blocked — copy manually', 'error');
   }
 };
 
@@ -320,7 +485,7 @@ if(stashed){
       setType(row.type);
       categorySelect.value = row.category;
       amountInput.value = Math.abs(row.amount).toString();
-      selectedTags = (row.tags || '').split(',').filter(Boolean);
+      selectedTags = Array.isArray(row.tags) ? [...row.tags] : ((row.tags || '').split(',').filter(Boolean));
       noteInput.value = row.note || '';
       updateTagSuggestions();
       status.textContent = 'Last entry restored.';
