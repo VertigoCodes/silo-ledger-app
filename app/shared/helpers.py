@@ -57,7 +57,7 @@ def append_csv_row(path, row_dict, fieldnames):
 
 def escape_csv_field(val):
     """Escape a value for CSV: wrap in quotes if it contains comma, quote, newline."""
-    s = str(val ?? '') if False else str(val)
+    s = str(val)
     if s is None:
         s = ''
     if ',' in s or '"' in s or '\n' in s or '\r' in s:
