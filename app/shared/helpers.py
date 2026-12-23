@@ -55,9 +55,25 @@ def append_csv_row(path, row_dict, fieldnames):
         writer.writerow(row_dict)
 
 
+def append_csv_rows(path, rows, fieldnames):
+    """
+    Append multiple rows to a CSV file. Writes the header if the file is empty/new.
+    rows: list of dicts mapping fieldname -> value
+    fieldnames: ordered list of column names
+    """
+    path = Path(path)
+    write_header = not path.exists() or path.stat().st_size == 0
+    with open(path, 'a', encoding='utf-8', newline='') as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames, lineterminator='\n')
+        if write_header:
+            writer.writeheader()
+        for row in rows:
+            writer.writerow(row)
+
+
 def escape_csv_field(val):
     """Escape a value for CSV: wrap in quotes if it contains comma, quote, newline."""
-    s = str(val)
+    s = str(val) if val is not None else ''
     if s is None:
         s = ''
     if ',' in s or '"' in s or '\n' in s or '\r' in s:
@@ -151,6 +167,10 @@ def validate_transaction_row(row, categories_by_id):
         return False, f"Invalid device: {row['device']}"
 
     return True, None
+
+
+# Alias for backward compatibility with imports
+validate_transaction = validate_transaction_row
 
 
 def validate_paycheck_row(row):
