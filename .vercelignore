@@ -1,0 +1,32 @@
+# Exclude GUI desktop app (PySide6 is huge)
+app/pc/gui/
+
+# Exclude live financial data (never deploy)
+sync/
+backups/
+
+# Exclude local development artifacts
+__pycache__/
+*.pyc
+*.pyo
+.env
+venv/
+.venv/
+
+# Exclude editor/OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+*.swp
+*.swo
+
+# Exclude schema examples (not needed at runtime, but keeping is fine)
+# schema/ is small, keep it
+
+# Only deploy what's needed for the website + API
+# app/phone/ is needed (static HTML)
+# api/ is needed (serverless function)
+# vercel.json is needed (config)
