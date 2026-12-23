@@ -1,7 +1,7 @@
 {
   "version": 2,
   "builds": [
-    { "src": "api/transactions.py", "use": "@vercel/python" },
+    { "src": "api/transactions.py", "use": "@vercel/python", "config": { "runtime": "python3.11" } },
     { "src": "app/phone/index.html", "use": "@vercel/static" }
   ],
   "routes": [
