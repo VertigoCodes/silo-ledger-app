@@ -933,9 +933,6 @@
 
     try { localStorage.setItem('silo_last_entry', JSON.stringify(row)); } catch(e){}
 
-    const csvLine = formatCSVRow(row);
-    csvPreview.textContent = csvLine;
-
     saveBtn.disabled = true;
     saveBtn.textContent = 'Saving…';
 
