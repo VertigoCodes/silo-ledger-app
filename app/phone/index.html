@@ -639,16 +639,6 @@
     </div>
   </main>
 
-  <div class="card hidden" id="previewCard">
-    <h1>📋 Entry to Save</h1>
-    <pre id="csvPreview"></pre>
-    <div class="preview-actions">
-      <button class="btn btn-primary" id="copyBtn">Copy CSV Line</button>
-      <button class="btn btn-secondary" id="downloadBtn">Download CSV</button>
-    </div>
-    <div class="muted">Fallback: paste this line into <code>sync/transactions.csv</code> if the API is unavailable.</div>
-  </div>
-
   <footer id="app-footer">
     <button class="btn btn-primary save-entry" id="saveBtn">Save Entry</button>
     <div id="status"></div>
@@ -965,9 +955,12 @@
       status.textContent = 'Entry sent to staging!';
       status.className = 'success';
       showToast('Expense sent to staging', 'success');
-      saveBtn.textContent = 'Save Entry';
+      saveBtn.textContent = 'Sent to Staging';
       saveBtn.disabled = false;
-      resetForm();
+      setTimeout(() => {
+        resetForm();
+        saveBtn.textContent = 'Save Entry';
+      }, 2000);
     } catch(e){
       status.textContent = 'Save failed: ' + e.message;
       status.className = 'error';
