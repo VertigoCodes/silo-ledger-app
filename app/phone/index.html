@@ -2,503 +2,1022 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Silo Ledger — New Entry</title>
+<link rel="icon" type="image/png" href="/favicon.png">
 <style>
   :root {
-    --bg: #f5f5f5;
-    --card: #ffffff;
-    --text: #111827;
-    --muted: #6b7280;
-    --border: #e5e7eb;
-    --primary: #2563eb;
-    --primary-hover: #1d4ed8;
-    --danger: #dc2626;
-    --success: #16a34a;
-    --chip-bg: #eef2ff;
-    --chip-text: #1e3a8a;
-    --chip-border: #c7d2fe;
-    --input-bg: #ffffff;
-    --input-border: #d1d5db;
-    --preset-bg: #f3f4f6;
-    --preset-border: #d1d5db;
+    --bg: #f8fafc;
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --text: #0f172a;
+    --text-secondary: #334155;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --border-strong: #cbd5e1;
+
+    --accent: #10b981;
+    --accent-hover: #059669;
+    --accent-soft: rgba(16, 185, 129, 0.12);
+    --accent-contrast: #042f22;
+
+    --info: #3b82f6;
+    --info-soft: rgba(59, 130, 246, 0.12);
+
+    --expense-active-bg: #0f172a;
+    --expense-active-text: #f8fafc;
+    --expense-ring: rgba(15, 23, 42, 0.25);
+
+    --banner-bg: #ecfdf5;
+    --banner-border: #a7f3d0;
+    --banner-text: #065f46;
+
+    --radius-shell: 20px;
+    --radius-card: 16px;
+    --radius-control: 12px;
+    --radius-pill: 999px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 20px;
+    --shadow-sticky: 0 -8px 24px rgba(15, 23, 42, 0.06);
+    --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 
-  [data-theme="dark"] {
+  :root[data-theme="dark"] {
     --bg: #0f172a;
-    --card: #1e293b;
-    --text: #f1f5f9;
+    --surface: #131d31;
+    --surface-2: #1a2740;
+    --text: #f8fafc;
+    --text-secondary: #cbd5e1;
     --muted: #94a3b8;
-    --border: #334155;
-    --primary: #3b82f6;
-    --primary-hover: #2563eb;
-    --danger: #ef4444;
-    --success: #22c55e;
-    --chip-bg: #1e3a8a;
-    --chip-text: #bfdbfe;
-    --chip-border: #3b82f6;
-    --input-bg: #334155;
-    --input-border: #475569;
-    --preset-bg: #334155;
-    --preset-border: #475569;
+    --border: rgba(248, 250, 252, 0.1);
+    --border-strong: rgba(248, 250, 252, 0.18);
+
+    --accent: #10b981;
+    --accent-hover: #34d399;
+    --accent-soft: rgba(16, 185, 129, 0.16);
+    --accent-contrast: #052e22;
+
+    --info: #3b82f6;
+    --info-soft: rgba(59, 130, 246, 0.16);
+
+    --expense-active-bg: #334155;
+    --expense-active-text: #f8fafc;
+    --expense-ring: rgba(148, 163, 184, 0.35);
+
+    --banner-bg: rgba(16, 185, 129, 0.1);
+    --banner-border: rgba(16, 185, 129, 0.28);
+    --banner-text: #a7f3d0;
+
+    --shadow-sticky: 0 -10px 28px rgba(2, 6, 23, 0.45);
   }
 
-  * { box-sizing: border-box; }
-  body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; padding: 12px; background: var(--bg); color: var(--text); transition: background 0.3s, color 0.3s; }
-  .card { background: var(--card); border-radius: 12px; padding: 16px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.08); border: 1px solid var(--border); }
-  h1 { font-size: 18px; margin: 0 0 12px; color: var(--text); }
-  h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); }
-  label { font-size: 13px; font-weight: 600; color: var(--muted); display: block; margin: 10px 0 6px; }
-  input, select, textarea { width: 100%; padding: 10px; border: 1px solid var(--input-border); border-radius: 8px; font-size: 16px; background: var(--input-bg); color: var(--text); }
-  input:focus, select:focus, textarea:focus { outline: 2px solid var(--primary); border-color: var(--primary); }
-  textarea { min-height: 80px; resize: vertical; }
-  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .btn { width: 100%; padding: 14px; border: none; border-radius: 10px; font-size: 17px; font-weight: 700; cursor: pointer; }
-  .btn:disabled { opacity: 0.6; cursor: not-allowed; }
-  .btn-primary { background: var(--primary); color: #fff; }
-  .btn-primary:not(:disabled):hover { background: var(--primary-hover); }
-  .btn-secondary { background: var(--preset-bg); color: var(--text); border: 1px solid var(--preset-border); }
-  .btn-secondary:hover { background: #e5e7eb; }
-  [data-theme="dark"] .btn-secondary:hover { background: #475569; }
-  .type-row { display: flex; gap: 8px; margin-bottom: 4px; }
-  .type-btn { flex: 1; padding: 10px; border: 1px solid var(--input-border); border-radius: 8px; background: var(--input-bg); color: var(--text); font-size: 16px; font-weight: 600; cursor: pointer; }
-  .type-btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-  .type-btn.active.danger { background: var(--danger); border-color: var(--danger); }
-  .chip { display: inline-block; background: var(--chip-bg); color: var(--chip-text); padding: 6px 10px; border-radius: 20px; margin: 4px 4px 0 0; font-size: 13px; cursor: pointer; border: 1px solid var(--chip-border); }
-  .chip.removed { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
-  .tag-input { display: flex; gap: 6px; margin-top: 8px; }
-  .tag-input input { flex: 1; }
-  .presets { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
-  .preset { padding: 6px 10px; background: var(--preset-bg); border: 1px solid var(--preset-border); border-radius: 20px; font-size: 12px; cursor: pointer; color: var(--text); }
-  .preset:hover { background: #e5e7eb; }
-  [data-theme="dark"] .preset:hover { background: #475569; }
-  #status { margin-top: 10px; font-size: 13px; min-height: 20px; }
-  .success { color: var(--success); }
-  .error { color: var(--danger); }
-  .muted { font-size: 12px; color: var(--muted); }
-  .info { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 14px; line-height: 1.5; color: var(--text); }
-  [data-theme="dark"] .info { background: #451a03; border-color: #78350f; color: #fcd34d; }
-  .hidden { display: none; }
-  pre { white-space: pre-wrap; background: #f9fafb; padding: 12px; border-radius: 8px; font-size: 13px; margin: 8px 0; color: var(--text); border: 1px solid var(--border); }
-  [data-theme="dark"] pre { background: #0f172a; border-color: #334155; }
-  .preview-actions { display: flex; gap: 8px; }
-  .preview-actions .btn { flex: 1; }
-  hr { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
-  .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); padding: 12px 20px; border-radius: 8px; color: #fff; font-size: 14px; font-weight: 600; box-shadow: 0 4px 12px rgba(0,0,0,0.15); z-index: 1000; opacity: 0; transition: opacity 0.3s; pointer-events: none; }
-  .toast.show { opacity: 1; }
-  .toast.success { background: var(--success); }
-  .toast.error { background: var(--danger); }
-  .toast.info { background: var(--primary); }
-  .theme-toggle { position: fixed; top: 12px; right: 12px; background: var(--card); border: 1px solid var(--border); color: var(--text); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 14px; z-index: 100; }
-  .offline-badge { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); background: var(--danger); color: #fff; padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; z-index: 100; display: none; }
-  .offline-badge.show { display: block; }
+  * {
+    box-sizing: border-box;
+    tap-highlight-color: transparent;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    touch-action: manipulation;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    overflow-x: clip;
+    transition: background 0.3s, color 0.3s;
+    font-size: 16px;
+  }
+
+  /* ── Shell ── */
+  #app-shell {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* ── Top bar (56px) ── */
+  header#top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    padding: 0 var(--space-4);
+    padding-top: calc(var(--space-3) + env(safe-area-inset-top));
+    padding-bottom: var(--space-3);
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    z-index: 30;
+    position: sticky;
+    top: 0;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .brand-mark {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    color: #fff;
+    font-size: 12px;
+    flex-shrink: 0;
+  }
+
+  .brand-wordmark {
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+  }
+
+  .mode-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: var(--radius-pill);
+    background: var(--info-soft);
+    color: var(--info);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    margin-left: var(--space-2);
+    flex-shrink: 0;
+  }
+
+  #themeToggle {
+    width: 40px;
+    height: 44px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-left: var(--space-2);
+  }
+
+  #themeToggle:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--info);
+  }
+
+  /* ── Banner ── */
+  #statusBanner {
+    padding: var(--space-3) var(--space-4);
+    background: var(--banner-bg);
+    border: 1px solid var(--banner-border);
+    color: var(--banner-text);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+    width: 100%;
+    min-width: 0;
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  /* ── Main scroll area ── */
+  main#app-main {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--space-4);
+    padding-bottom: calc(96px + var(--space-4) + env(safe-area-inset-bottom));
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border-radius: var(--radius-card);
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    width: 100%;
+    min-width: 0;
+  }
+
+  h1 {
+    font-size: 17px;
+    margin: 0 0 var(--space-3);
+    color: var(--text);
+    font-weight: 700;
+  }
+
+  h2 {
+    font-size: 14px;
+    margin: 0 0 var(--space-2);
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    display: block;
+    margin: 0 0 var(--space-1);
+  }
+
+  /* ── Type row ── */
+  .type-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--space-2);
+    margin-bottom: var(--space-3);
+  }
+
+  .type-btn {
+    flex: 1;
+    padding: 10px var(--space-3);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.2s ease;
+  }
+
+  .type-btn.active {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .type-btn.active.income {
+    background: var(--accent);
+    color: #fff;
+    border-color: var(--accent);
+  }
+
+  .type-btn.active.expense {
+    background: var(--expense-active-bg);
+    color: var(--expense-active-text);
+    border-color: var(--expense-ring);
+  }
+
+  .type-btn:focus-visible {
+    outline: none;
+    box-shadow: 0 0 0 2px var(--info);
+  }
+
+  /* ── Controls ── */
+  input, select, textarea {
+    width: 100%;
+    padding: 10px var(--space-3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-control);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 16px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--info);
+    box-shadow: 0 0 0 2px var(--info-soft);
+  }
+
+  input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(0.4);
+  }
+
+  input[inputmode="decimal"]::-webkit-inner-spin-button,
+  input[inputmode="decimal"]::-webkit-outer-spin-button {
+    display: none;
+  }
+
+  textarea {
+    min-height: 96px;
+    resize: vertical;
+    line-height: 1.5;
+  }
+
+  /* ── Amount hero scale ── */
+  .amount-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+
+  .amount-prefix {
+    position: absolute;
+    left: var(--space-3);
+    color: var(--muted);
+    font-size: 16px;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  input#amountInput {
+    font-size: 24px;
+    font-weight: 700;
+    padding-left: 40px;
+  }
+
+  /* ── Tags ── */
+  #tagChips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-bottom: var(--space-2);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    background: var(--accent-soft);
+    color: var(--accent-contrast);
+    padding: 6px 10px;
+    border-radius: var(--radius-pill);
+    border: 1px solid rgba(16, 185, 129, 0.2);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    min-width: 0;
+  }
+
+  .chip .chip-remove {
+    font-size: 14px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0 2px;
+  }
+
+  .chip.suggested {
+    background: var(--surface-2);
+    color: var(--text-secondary);
+    border-color: var(--border);
+  }
+
+  .chip.suggested:hover {
+    background: var(--border-strong);
+  }
+
+  .tag-input {
+    display: flex;
+    gap: var(--space-2);
+    margin-top: var(--space-2);
+  }
+
+  .tag-input input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  #tagHint {
+    font-size: 11px;
+    color: var(--muted);
+    margin-top: var(--space-1);
+    min-height: 14px;
+  }
+
+  /* ── Note + presets ── */
+  .presets {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+    margin-top: var(--space-2);
+  }
+
+  .preset {
+    padding: 6px 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    font-size: 12px;
+    cursor: pointer;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .preset:hover {
+    background: var(--border-strong);
+  }
+
+  .preset:active {
+    background: var(--accent-soft);
+    color: var(--accent-contrast);
+  }
+
+  /* ── Preview card ── */
+  #previewCard {
+    animation: slideIn 0.2s var(--ease-out);
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  pre#csvPreview {
+    white-space: pre-wrap;
+    background: var(--surface-2);
+    padding: var(--space-3);
+    border-radius: var(--radius-control);
+    font-size: 12px;
+    margin: var(--space-3) 0;
+    border: 1px solid var(--border);
+    color: var(--text);
+    overflow-x: auto;
+    max-width: 100%;
+  }
+
+  .preview-actions {
+    display: flex;
+    gap: var(--space-2);
+  }
+
+  .preview-actions .btn {
+    flex: 1;
+  }
+
+  /* ── Sticky footer ── */
+  footer#app-footer {
+    position: sticky;
+    top: 100dvh; /* sticky at bottom via transform trick below */
+    transform: translateY(-100%);
+    z-index: 40;
+    padding: var(--space-4);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    background: linear-gradient(to top, var(--bg), transparent 60%);
+    width: 100%;
+    min-width: 0;
+    box-shadow: var(--shadow-sticky);
+    border-top: 1px solid var(--border);
+  }
+
+  /* Alternative sticky-bottom that works reliably */
+  footer#app-footer.sticky-bottom {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: var(--space-4);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    z-index: 40;
+  }
+
+  /* Use fixed bottom for reliable sticky behavior on mobile */
+  body #app-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    padding: var(--space-4);
+    padding-bottom: calc(var(--space-4) + env(safe-area-inset-bottom));
+    background: var(--bg);
+    border-top: 1px solid var(--border);
+    z-index: 40;
+  }
+
+  /* ── Buttons ── */
+  .btn {
+    width: 100%;
+    padding: 14px var(--space-4);
+    border: none;
+    border-radius: var(--radius-control);
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .btn:active {
+    transform: scale(0.97);
+  }
+
+  .btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-contrast);
+  }
+
+  .btn-primary:not(:disabled):hover {
+    background: var(--accent-hover);
+  }
+
+  .btn-secondary {
+    background: var(--surface-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+
+  .btn-secondary:hover {
+    background: var(--border-strong);
+  }
+
+  .btn.save-entry {
+    font-size: 18px;
+    padding: 16px var(--space-4);
+  }
+
+  /* ── Status / toast ── */
+  #status {
+    margin-top: var(--space-3);
+    font-size: 13px;
+    min-height: 20px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .success { color: var(--accent); }
+  .error { color: #ef4444; }
+  .info { color: var(--info); }
+
+  .toast {
+    position: fixed;
+    bottom: calc(var(--space-5) + env(safe-area-inset-bottom));
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    padding: 12px 20px;
+    border-radius: var(--radius-pill);
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+    z-index: 1000;
+    opacity: 0;
+    transition: opacity 0.3s var(--ease-out), transform 0.3s var(--ease-out);
+    pointer-events: none;
+    min-width: 0;
+    max-width: 90%;
+    text-align: center;
+  }
+
+  .toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .toast.success { background: var(--accent); }
+  .toast.error { background: #ef4444; }
+  .toast.info { background: var(--info); }
+
+  .muted {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  .hidden { display: none !important; }
+
+  /* ── Reduced motion ── */
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
+  }
 </style>
 </head>
 <body>
 
-<button class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode">🌙</button>
-<div class="offline-badge" id="offlineBadge">Offline — entries queued</div>
+<div id="app-shell">
+  <header id="top-bar">
+    <div class="brand">
+      <div class="brand-mark">S</div>
+      <div class="brand-wordmark">Silo Ledger</div>
+      <span class="mode-badge">staging</span>
+    </div>
+    <button id="themeToggle" aria-label="Toggle dark mode">🌙</button>
+  </header>
 
-<div class="card info">
-  <strong>Silo Ledger</strong> — Pay Yourself First • 50/30/20 • Envelope caps
-  <p class="muted" style="margin: 6px 0 0;">Entries are sent to your cloud staging area. Run the local sync app on your desktop to pull them into your CSV ledger.</p>
-</div>
-
-<div class="card">
-  <h1>➕ New Entry</h1>
-  <label>Date</label>
-  <input type="date" id="dateInput">
-
-  <label>Type</label>
-  <div class="type-row">
-    <button class="type-btn active" id="typeIncome">Income</button>
-    <button class="type-btn danger" id="typeExpense">Expense</button>
+  <div id="statusBanner" role="status" aria-live="polite">
+    Local staging active · Syncs via desktop CSV
   </div>
 
-  <label>Category</label>
-  <select id="categorySelect"></select>
+  <main id="app-main">
+    <div class="card">
+      <h1>➕ New Entry</h1>
 
-  <label>Amount (₹)</label>
-  <input type="number" id="amountInput" step="0.01" min="0" placeholder="0.00">
+      <label>Date</label>
+      <input type="date" id="dateInput">
 
-  <label>Tags</label>
-  <div id="tagChips" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px;"></div>
-  <div class="tag-input">
-    <input type="text" id="newTagInput" placeholder="e.g. swiggy, zudio">
-    <button class="btn btn-secondary" id="addTagBtn" style="width:auto; padding:8px 16px; font-size:14px;">Add</button>
-  </div>
-  <div class="muted" id="tagHint">Tap suggested tags to add. Type new tags and press Add.</div>
+      <label>Type</label>
+      <div class="type-row">
+        <button class="type-btn active income" id="typeIncome">Income</button>
+        <button class="type-btn expense" id="typeExpense">Expense</button>
+      </div>
 
-  <label>Note</label>
-  <textarea id="noteInput" placeholder="What was the mindset behind this spend?"></textarea>
-  <div class="presets" id="notePresets"></div>
+      <label>Category</label>
+      <select id="categorySelect"></select>
 
-  <button class="btn btn-primary" id="saveBtn">Save Entry</button>
-  <div id="status"></div>
-</div>
+      <label>Amount (₹)</label>
+      <div class="amount-wrapper">
+        <span class="amount-prefix">₹</span>
+        <input type="text" id="amountInput" inputmode="decimal" step="0.01" min="0" placeholder="0.00">
+      </div>
 
-<div class="card hidden" id="previewCard">
-  <h1>📋 Entry to Save</h1>
-  <pre id="csvPreview"></pre>
-  <div class="preview-actions">
-    <button class="btn btn-primary" id="copyBtn">Copy CSV Line</button>
-    <button class="btn btn-secondary" id="downloadBtn">Download CSV</button>
-  </div>
-  <div class="muted">Fallback: paste this line into <code>sync/transactions.csv</code> if the API is unavailable.</div>
+      <label>Tags</label>
+      <div id="tagChips"></div>
+      <div class="tag-input">
+        <input type="text" id="newTagInput" placeholder="e.g. swiggy, zudio">
+        <button class="btn btn-secondary" id="addTagBtn" style="width:auto; padding:8px 16px; font-size:14px;">Add</button>
+      </div>
+      <div id="tagHint" class="muted">Tap suggested tags to add. Type new tags and press Add.</div>
+
+      <label>Note</label>
+      <textarea id="noteInput" placeholder="What was the mindset behind this spend?"></textarea>
+      <div class="presets" id="notePresets"></div>
+    </div>
+  </main>
+
+  <footer id="app-footer">
+    <button class="btn btn-primary save-entry" id="saveBtn">Save Entry</button>
+    <div id="status"></div>
+  </footer>
 </div>
 
 <div class="toast" id="toast"></div>
 
 <script>
-// --- Configuration ---
-const API_BASE = 'https://silo-ledger-app.vercel.app/api';
-const CATEGORIES_ENDPOINT = null; // Categories are embedded below (no API for categories yet)
+  // --- Configuration ---
+  const API_BASE = 'https://silo-ledger-app.vercel.app/api';
 
-// --- Theme ---
-const themeToggle = document.getElementById('themeToggle');
-const offlineBadge = document.getElementById('offlineBadge');
+  // --- Theme ---
+  const themeToggle = document.getElementById('themeToggle');
 
-function applyTheme(theme){
-  document.documentElement.setAttribute('data-theme', theme);
-  themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
-  localStorage.setItem('silo_theme', theme);
-}
-
-const savedTheme = localStorage.getItem('silo_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-applyTheme(savedTheme);
-themeToggle.onclick = () => {
-  const current = document.documentElement.getAttribute('data-theme');
-  applyTheme(current === 'dark' ? 'light' : 'dark');
-};
-
-// --- Offline detection ---
-function updateOfflineUI(){
-  if(!navigator.onLine){
-    offlineBadge.classList.add('show');
-  } else {
-    offlineBadge.classList.remove('show');
+  function applyTheme(theme){
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+    localStorage.setItem('silo_theme', theme);
   }
-}
-window.addEventListener('online', () => { updateOfflineUI(); processQueue(); });
-window.addEventListener('offline', updateOfflineUI);
-updateOfflineUI();
 
-// --- Queue for offline entries ---
-const QUEUE_KEY = 'silo_pending_queue';
-function getQueue(){
-  try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch(e){ return []; }
-}
-function setQueue(q){
-  try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch(e){}
-}
-function addToQueue(entry){
-  const q = getQueue();
-  q.push({ ...entry, queued_at: new Date().toISOString() });
-  setQueue(q);
-}
-async function processQueue(){
-  if(!navigator.onLine) return;
-  const q = getQueue();
-  if(q.length === 0) return;
-  const remaining = [];
-  for(const item of q){
-    try {
-      const res = await fetch(`${API_BASE}/transactions`, {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify(item.entry),
-      });
-      if(res.ok){
-        showToast('Synced queued entry', 'success');
-      } else {
-        remaining.push(item);
-      }
-    } catch(e){
-      remaining.push(item);
-    }
-  }
-  setQueue(remaining);
-}
-
-// --- Categories (embedded, same as original) ---
-const categories = [
-  {id:'salary',name:'Salary',type:'income',bucket:'savings'},
-  {id:'splitwise_settlement',name:'Splitwise Settlements',type:'income',bucket:'needs'},
-  {id:'parents_gift',name:'Parents / Family',type:'income',bucket:'savings'},
-  {id:'rent',name:'Rent',type:'expense',bucket:'needs'},
-  {id:'credit_card_bill',name:'Credit Card Bill',type:'expense',bucket:'needs'},
-  {id:'groceries',name:'Groceries',type:'expense',bucket:'needs'},
-  {id:'dining_delivery',name:'Dining / Delivery',type:'expense',bucket:'wants'},
-  {id:'shopping',name:'Shopping / Impulse',type:'expense',bucket:'wants'},
-  {id:'activities',name:'Activities',type:'expense',bucket:'wants'},
-  {id:'money_sent_friends',name:'Money Sent to Friends',type:'expense',bucket:'wants'},
-  {id:'pay_yourself_first',name:'Pay Yourself First',type:'expense',bucket:'savings'}
-];
-
-const defaultTags = [
-  {name:'swiggy', category_hint:'dining_delivery'},
-  {name:'zomato', category_hint:'dining_delivery'},
-  {name:'zudio', category_hint:'shopping'},
-  {name:'amazon', category_hint:'shopping'},
-  {name:'flipkart', category_hint:'shopping'},
-  {name:'blinkit', category_hint:'groceries'},
-  {name:'bigbasket', category_hint:'groceries'},
-  {name:'uber', category_hint:'activities'},
-  {name:'ola', category_hint:'activities'},
-  {name:'netflix', category_hint:'activities'},
-  {name:'splitwise', category_hint:'splitwise_settlement'},
-  {name:'salary', category_hint:'salary'},
-  {name:'rent', category_hint:'rent'},
-  {name:'reimbursement', category_hint:'money_sent_friends'}
-];
-
-let tags = [...defaultTags];
-let selectedTags = [];
-let currentType = 'expense';
-
-const dateInput = document.getElementById('dateInput');
-const typeIncome = document.getElementById('typeIncome');
-const typeExpense = document.getElementById('typeExpense');
-const categorySelect = document.getElementById('categorySelect');
-const amountInput = document.getElementById('amountInput');
-const tagChips = document.getElementById('tagChips');
-const newTagInput = document.getElementById('newTagInput');
-const addTagBtn = document.getElementById('addTagBtn');
-const noteInput = document.getElementById('noteInput');
-const notePresets = document.getElementById('notePresets');
-const saveBtn = document.getElementById('saveBtn');
-const status = document.getElementById('status');
-const previewCard = document.getElementById('previewCard');
-const csvPreview = document.getElementById('csvPreview');
-const copyBtn = document.getElementById('copyBtn');
-const downloadBtn = document.getElementById('downloadBtn');
-const toast = document.getElementById('toast');
-
-dateInput.value = new Date().toISOString().split('T')[0];
-
-function showToast(msg, type='info'){
-  toast.textContent = msg;
-  toast.className = 'toast show ' + type;
-  setTimeout(() => { toast.className = 'toast'; }, 3000);
-}
-
-function setType(t){
-  currentType = t;
-  const isIncome = t === 'income';
-  typeIncome.className = 'type-btn' + (isIncome ? ' active' : '');
-  typeExpense.className = 'type-btn danger' + (isIncome ? '' : ' active');
-  renderCategories();
-}
-typeIncome.onclick = () => setType('income');
-typeExpense.onclick = () => setType('expense');
-
-function renderCategories(){
-  categorySelect.innerHTML = '';
-  categories.filter(c => c.type === currentType).forEach(c => {
-    const o = document.createElement('option');
-    o.value = c.id;
-    o.textContent = c.name;
-    categorySelect.appendChild(o);
-  });
-  updateTagSuggestions();
-}
-
-function updateTagSuggestions(){
-  const hint = categorySelect.value;
-  tagChips.innerHTML = '';
-  const shown = new Set(selectedTags);
-  tags.filter(t => t.category_hint === hint).forEach(t => {
-    if(shown.has(t.name)) return;
-    shown.add(t.name);
-    const chip = document.createElement('span');
-    chip.className = 'chip';
-    chip.textContent = t.name;
-    chip.onclick = () => addTag(t.name);
-    tagChips.appendChild(chip);
-  });
-  selectedTags.forEach(name => {
-    const chip = document.createElement('span');
-    chip.className = 'chip removed';
-    chip.textContent = name + ' ✕';
-    chip.onclick = () => removeTag(name);
-    tagChips.appendChild(chip);
-  });
-}
-
-function addTag(name){
-  if(!selectedTags.includes(name)){
-    selectedTags.push(name);
-    newTagInput.value = '';
-    updateTagSuggestions();
-  }
-}
-
-function removeTag(name){
-  selectedTags = selectedTags.filter(n => n !== name);
-  updateTagSuggestions();
-}
-
-addTagBtn.onclick = () => {
-  const name = newTagInput.value.trim();
-  if(name) addTag(name);
-};
-newTagInput.addEventListener('keypress', e => { if(e.key === 'Enter'){ e.preventDefault(); addTagBtn.click(); } });
-
-const presetNotes = ['Treat myself','Social obligation','Impulse buy','Necessity','Reimbursement','Forgot to log earlier'];
-notePresets.innerHTML = presetNotes.map(p => `<span class="preset" data-note="${p}">${p}</span>`).join('');
-notePresets.querySelectorAll('.preset').forEach(el => {
-  el.onclick = () => { noteInput.value = el.dataset.note; };
-});
-
-function escapeCsvField(val){
-  const s = String(val ?? '');
-  if(s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')){
-    return '"' + s.replace(/"/g,'""') + '"';
-  }
-  return s;
-}
-
-function formatCSVRow(row){
-  const fields = [
-    row.id, row.date, row.type, row.category, row.bucket, row.amount,
-    row.tags, row.note, row.device, row.created_at
-  ];
-  return fields.map(f => escapeCsvField(f)).join(',');
-}
-
-function getLastFourDigits(){
-  return Date.now().toString().slice(-4).padStart(4, '0');
-}
-
-async function saveToAPI(row){
-  const res = await fetch(`${API_BASE}/transactions`, {
-    method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify(row),
-  });
-  if(!res.ok){
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || `HTTP ${res.status}`);
-  }
-  return await res.json();
-}
-
-saveBtn.onclick = async () => {
-  const catId = categorySelect.value;
-  const cat = categories.find(c => c.id === catId);
-  const amount = parseFloat(amountInput.value);
-  if(!amount || amount <= 0){ status.textContent = 'Enter a valid amount.'; status.className = 'error'; return; }
-  const signed = currentType === 'expense' ? -amount : amount;
-  const dateStr = dateInput.value;
-  const row = {
-    id: `txn_${dateStr.replace(/-/g,'')}_${getLastFourDigits()}`,
-    date: dateStr,
-    type: currentType,
-    category: catId,
-    bucket: cat.bucket,
-    amount: signed,
-    tags: selectedTags,
-    note: noteInput.value.trim(),
-    device: 'phone',
-    created_at: new Date().toISOString(),
-    synced: false,
-    rev: 1,
+  const savedTheme = localStorage.getItem('silo_theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  applyTheme(savedTheme);
+  themeToggle.onclick = () => {
+    const current = document.documentElement.getAttribute('data-theme');
+    applyTheme(current === 'dark' ? 'light' : 'dark');
   };
 
-  // Stash in localStorage as fallback
-  try { localStorage.setItem('silo_last_entry', JSON.stringify(row)); } catch(e){}
-
-  const csvLine = formatCSVRow(row);
-  csvPreview.textContent = csvLine;
-
-  saveBtn.disabled = true;
-  saveBtn.textContent = 'Saving…';
-
-  try {
+  // --- Offline detection ---
+  const offlineBadge = document.getElementById('offlineBadge');
+  function updateOfflineUI(){
     if(!navigator.onLine){
-      addToQueue({ entry: row });
-      status.textContent = 'Offline — entry queued for sync.';
-      status.className = 'info';
-      showToast('Entry queued (offline)', 'info');
+      offlineBadge.classList.add('show');
+    } else {
+      offlineBadge.classList.remove('show');
+    }
+  }
+  window.addEventListener('online', () => { updateOfflineUI(); processQueue(); });
+  window.addEventListener('offline', updateOfflineUI);
+  updateOfflineUI();
+
+  // --- Queue for offline entries ---
+  const QUEUE_KEY = 'silo_pending_queue';
+  function getQueue(){
+    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch(e){ return []; }
+  }
+  function setQueue(q){
+    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch(e){}
+  }
+  function addToQueue(entry){
+    const q = getQueue();
+    q.push({ ...entry, queued_at: new Date().toISOString() });
+    setQueue(q);
+  }
+  async function processQueue(){
+    if(!navigator.onLine) return;
+    const q = getQueue();
+    if(q.length === 0) return;
+    const remaining = [];
+    for(const item of q){
+      try {
+        const res = await fetch(`${API_BASE}/transactions`, {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify(item.entry),
+        });
+        if(res.ok){
+          showToast('Synced queued entry', 'success');
+        } else {
+          remaining.push(item);
+        }
+      } catch(e){
+        remaining.push(item);
+      }
+    }
+    setQueue(remaining);
+  }
+
+  // --- Categories (embedded) ---
+  const categories = [
+    {id:'salary',name:'Salary',type:'income',bucket:'savings'},
+    {id:'splitwise_settlement',name:'Splitwise Settlements',type:'income',bucket:'needs'},
+    {id:'parents_gift',name:'Parents / Family',type:'income',bucket:'savings'},
+    {id:'rent',name:'Rent',type:'expense',bucket:'needs'},
+    {id:'credit_card_bill',name:'Credit Card Bill',type:'expense',bucket:'needs'},
+    {id:'groceries',name:'Groceries',type:'expense',bucket:'needs'},
+    {id:'dining_delivery',name:'Dining / Delivery',type:'expense',bucket:'wants'},
+    {id:'shopping',name:'Shopping / Impulse',type:'expense',bucket:'wants'},
+    {id:'activities',name:'Activities',type:'expense',bucket:'wants'},
+    {id:'money_sent_friends',name:'Money Sent to Friends',type:'expense',bucket:'wants'},
+    {id:'pay_yourself_first',name:'Pay Yourself First',type:'expense',bucket:'savings'}
+  ];
+
+  const defaultTags = [
+    {name:'swiggy', category_hint:'dining_delivery'},
+    {name:'zomato', category_hint:'dining_delivery'},
+    {name:'zudio', category_hint:'shopping'},
+    {name:'amazon', category_hint:'shopping'},
+    {name:'flipkart', category_hint:'shopping'},
+    {name:'blinkit', category_hint:'groceries'},
+    {name:'bigbasket', category_hint:'groceries'},
+    {name:'uber', category_hint:'activities'},
+    {name:'ola', category_hint:'activities'},
+    {name:'netflix', category_hint:'activities'},
+    {name:'splitwise', category_hint:'splitwise_settlement'},
+    {name:'salary', category_hint:'salary'},
+    {name:'rent', category_hint:'rent'},
+    {name:'reimbursement', category_hint:'money_sent_friends'}
+  ];
+
+  let tags = [...defaultTags];
+  let selectedTags = [];
+  let currentType = 'expense';
+
+  const dateInput = document.getElementById('dateInput');
+  const typeIncome = document.getElementById('typeIncome');
+  const typeExpense = document.getElementById('typeExpense');
+  const categorySelect = document.getElementById('categorySelect');
+  const amountInput = document.getElementById('amountInput');
+  const tagChips = document.getElementById('tagChips');
+  const newTagInput = document.getElementById('newTagInput');
+  const addTagBtn = document.getElementById('addTagBtn');
+  const noteInput = document.getElementById('noteInput');
+  const notePresets = document.getElementById('notePresets');
+  const saveBtn = document.getElementById('saveBtn');
+  const status = document.getElementById('status');
+  const previewCard = document.getElementById('previewCard');
+  const csvPreview = document.getElementById('csvPreview');
+  const copyBtn = document.getElementById('copyBtn');
+  const downloadBtn = document.getElementById('downloadBtn');
+  const toast = document.getElementById('toast');
+
+  dateInput.value = new Date().toISOString().split('T')[0];
+
+  function showToast(msg, type='info'){
+    toast.textContent = msg;
+    toast.className = 'toast show ' + type;
+    setTimeout(() => { toast.className = 'toast'; }, 3000);
+  }
+
+  function setType(t){
+    currentType = t;
+    const isIncome = t === 'income';
+    typeIncome.className = 'type-btn' + (isIncome ? ' active income' : '');
+    typeExpense.className = 'type-btn' + (isIncome ? '' : ' active expense');
+    renderCategories();
+  }
+  typeIncome.onclick = () => setType('income');
+  typeExpense.onclick = () => setType('expense');
+
+  function renderCategories(){
+    categorySelect.innerHTML = '';
+    categories.filter(c => c.type === currentType).forEach(c => {
+      const o = document.createElement('option');
+      o.value = c.id;
+      o.textContent = c.name;
+      categorySelect.appendChild(o);
+    });
+    updateTagSuggestions();
+  }
+
+  function updateTagSuggestions(){
+    const hint = categorySelect.value;
+    tagChips.innerHTML = '';
+    const shown = new Set(selectedTags);
+    tags.filter(t => t.category_hint === hint).forEach(t => {
+      if(shown.has(t.name)) return;
+      shown.add(t.name);
+      const chip = document.createElement('span');
+      chip.className = 'chip suggested';
+      chip.textContent = t.name;
+      chip.onclick = () => addTag(t.name);
+      tagChips.appendChild(chip);
+    });
+    selectedTags.forEach(name => {
+      const chip = document.createElement('span');
+      chip.className = 'chip';
+      chip.innerHTML = name + '<span class="chip-remove">✕</span>';
+      chip.onclick = () => removeTag(name);
+      tagChips.appendChild(chip);
+    });
+  }
+
+  function addTag(name){
+    if(!selectedTags.includes(name)){
+      selectedTags.push(name);
+      newTagInput.value = '';
+      updateTagSuggestions();
+    }
+  }
+
+  function removeTag(name){
+    selectedTags = selectedTags.filter(n => n !== name);
+    updateTagSuggestions();
+  }
+
+  addTagBtn.onclick = () => {
+    const name = newTagInput.value.trim();
+    if(name) addTag(name);
+  };
+  newTagInput.addEventListener('keypress', e => { if(e.key === 'Enter'){ e.preventDefault(); addTagBtn.click(); } });
+
+  const presetNotes = ['Treat myself','Social obligation','Impulse buy','Necessity','Reimbursement','Forgot to log earlier'];
+  notePresets.innerHTML = presetNotes.map(p => `<span class="preset" data-note="${p}">${p}</span>`).join('');
+  notePresets.querySelectorAll('.preset').forEach(el => {
+    el.onclick = () => { noteInput.value = el.dataset.note; };
+  });
+
+  function escapeCsvField(val){
+    const s = String(val);
+    if(s.includes(',') || s.includes('"') || s.includes('\n') || s.includes('\r')){
+      return '"' + s.replace(/"/g,'""') + '"';
+    }
+    return s;
+  }
+
+  function formatCSVRow(row){
+    const fields = [
+      row.id, row.date, row.type, row.category, row.bucket, row.amount,
+      row.tags, row.note, row.device, row.created_at
+    ];
+    return fields.map(f => escapeCsvField(f)).join(',');
+  }
+
+  function getLastFourDigits(){
+    return Date.now().toString().slice(-4).padStart(4, '0');
+  }
+
+  async function saveToAPI(row){
+    const res = await fetch(`${API_BASE}/transactions`, {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(row),
+    });
+    if(!res.ok){
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.error || `HTTP ${res.status}`);
+    }
+    return await res.json();
+  }
+
+  saveBtn.onclick = async () => {
+    const catId = categorySelect.value;
+    const cat = categories.find(c => c.id === catId);
+    const amount = parseFloat(amountInput.value);
+    if(!amount || amount <= 0){ status.textContent = 'Enter a valid amount.'; status.className = 'error'; return; }
+    const signed = currentType === 'expense' ? -amount : amount;
+    const dateStr = dateInput.value;
+    const row = {
+      id: `txn_${dateStr.replace(/-/g,'')}_${getLastFourDigits()}`,
+      date: dateStr,
+      type: currentType,
+      category: catId,
+      bucket: cat.bucket,
+      amount: signed,
+      tags: selectedTags,
+      note: noteInput.value.trim(),
+      device: 'phone',
+      created_at: new Date().toISOString(),
+      synced: false,
+      rev: 1,
+    };
+
+    try { localStorage.setItem('silo_last_entry', JSON.stringify(row)); } catch(e){}
+
+    const csvLine = formatCSVRow(row);
+    csvPreview.textContent = csvLine;
+
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Saving…';
+
+    try {
+      if(!navigator.onLine){
+        addToQueue({ entry: row });
+        status.textContent = 'Offline — entry queued for sync.';
+        status.className = 'info';
+        showToast('Entry queued (offline)', 'info');
+        previewCard.classList.remove('hidden');
+        saveBtn.textContent = 'Entry Queued';
+        saveBtn.disabled = false;
+        window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+        return;
+      }
+
+      const result = await saveToAPI(row);
+      status.textContent = 'Entry sent to staging!';
+      status.className = 'success';
+      showToast('Entry saved', 'success');
       previewCard.classList.remove('hidden');
-      saveBtn.textContent = 'Entry Queued';
+      saveBtn.textContent = 'Sent — copy below';
       saveBtn.disabled = false;
       window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
-      return;
+    } catch(e){
+      status.textContent = 'Save failed: ' + e.message;
+      status.className = 'error';
+      showToast('Save failed', 'error');
+      previewCard.classList.remove('hidden');
+      saveBtn.textContent = 'Save Failed — copy below';
+      saveBtn.disabled = false;
+      window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
     }
+  };
 
-    const result = await saveToAPI(row);
-    status.textContent = 'Entry sent to staging!';
-    status.className = 'success';
-    showToast('Entry saved', 'success');
-    previewCard.classList.remove('hidden');
-    saveBtn.textContent = 'Sent — copy below';
-    saveBtn.disabled = false;
-    window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
-  } catch(e){
-    status.textContent = 'Save failed: ' + e.message;
-    status.className = 'error';
-    showToast('Save failed', 'error');
-    // Fallback: show preview so user can copy manually
-    previewCard.classList.remove('hidden');
-    saveBtn.textContent = 'Save Failed — copy below';
-    saveBtn.disabled = false;
-    window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+  copyBtn.onclick = async () => {
+    const text = csvPreview.textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied to clipboard', 'success');
+    } catch(e){
+      showToast('Clipboard blocked — copy manually', 'error');
+    }
+  };
+
+  downloadBtn.onclick = () => {
+    const text = csvPreview.textContent + '\n';
+    const blob = new Blob([text], {type:'text/csv'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'expense_entry.csv';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Restore stashed entry if present
+  const stashed = localStorage.getItem('silo_last_entry');
+  if(stashed){
+    try {
+      const row = JSON.parse(stashed);
+      const restoreBtn = document.createElement('button');
+      restoreBtn.className = 'btn btn-secondary';
+      restoreBtn.style.width = 'auto';
+      restoreBtn.style.padding = '8px 12px';
+      restoreBtn.style.fontSize = '14px';
+      restoreBtn.style.marginLeft = '8px';
+      restoreBtn.textContent = 'Restore last entry';
+      restoreBtn.onclick = () => {
+        dateInput.value = row.date;
+        setType(row.type);
+        categorySelect.value = row.category;
+        amountInput.value = Math.abs(row.amount).toString();
+        selectedTags = Array.isArray(row.tags) ? [...row.tags] : ((row.tags || '').split(',').filter(Boolean));
+        noteInput.value = row.note || '';
+        updateTagSuggestions();
+        status.textContent = 'Last entry restored.';
+        status.className = 'success';
+        localStorage.removeItem('silo_last_entry');
+        setTimeout(() => status.textContent = '', 3000);
+      };
+      status.parentNode.insertBefore(restoreBtn, status.nextSibling);
+    } catch(e){ /* ignore bad stash */ }
   }
-};
 
-copyBtn.onclick = async () => {
-  const text = csvPreview.textContent;
-  try {
-    await navigator.clipboard.writeText(text);
-    showToast('Copied to clipboard', 'success');
-  } catch(e){
-    showToast('Clipboard blocked — copy manually', 'error');
-  }
-};
-
-downloadBtn.onclick = () => {
-  const text = csvPreview.textContent + '\n';
-  const blob = new Blob([text], {type:'text/csv'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = 'expense_entry.csv';
-  a.click();
-  URL.revokeObjectURL(url);
-};
-
-// Restore stashed entry if present
-const stashed = localStorage.getItem('silo_last_entry');
-if(stashed){
-  try {
-    const row = JSON.parse(stashed);
-    const restoreBtn = document.createElement('button');
-    restoreBtn.className = 'btn btn-secondary';
-    restoreBtn.style.width = 'auto';
-    restoreBtn.style.padding = '8px 12px';
-    restoreBtn.style.fontSize = '14px';
-    restoreBtn.style.marginLeft = '8px';
-    restoreBtn.textContent = 'Restore last entry';
-    restoreBtn.onclick = () => {
-      dateInput.value = row.date;
-      setType(row.type);
-      categorySelect.value = row.category;
-      amountInput.value = Math.abs(row.amount).toString();
-      selectedTags = Array.isArray(row.tags) ? [...row.tags] : ((row.tags || '').split(',').filter(Boolean));
-      noteInput.value = row.note || '';
-      updateTagSuggestions();
-      status.textContent = 'Last entry restored.';
-      status.className = 'success';
-      localStorage.removeItem('silo_last_entry');
-      setTimeout(() => status.textContent = '', 3000);
-    };
-    status.parentNode.insertBefore(restoreBtn, status.nextSibling);
-  } catch(e){ /* ignore bad stash */ }
-}
-
-renderCategories();
-setType('expense');
+  renderCategories();
+  setType('expense');
 </script>
 </body>
 </html>
