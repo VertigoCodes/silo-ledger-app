@@ -715,43 +715,6 @@
 
   window.addEventListener('online', processQueue);
 
-  // --- Queue for offline entries ---
-  const QUEUE_KEY = 'silo_pending_queue';
-  function getQueue(){
-    try { return JSON.parse(localStorage.getItem(QUEUE_KEY) || '[]'); } catch(e){ return []; }
-  }
-  function setQueue(q){
-    try { localStorage.setItem(QUEUE_KEY, JSON.stringify(q)); } catch(e){}
-  }
-  function addToQueue(entry){
-    const q = getQueue();
-    q.push({ ...entry, queued_at: new Date().toISOString() });
-    setQueue(q);
-  }
-  async function processQueue(){
-    if(!navigator.onLine) return;
-    const q = getQueue();
-    if(q.length === 0) return;
-    const remaining = [];
-    for(const item of q){
-      try {
-        const res = await fetch(`${API_BASE}/transactions`, {
-          method: 'POST',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify(item.entry),
-        });
-        if(res.ok){
-          showToast('Synced queued entry', 'success');
-        } else {
-          remaining.push(item);
-        }
-      } catch(e){
-        remaining.push(item);
-      }
-    }
-    setQueue(remaining);
-  }
-
   // --- Categories (embedded) ---
   const categories = [
     {id:'salary',name:'Salary',type:'income',bucket:'savings'},
