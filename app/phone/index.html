@@ -955,29 +955,24 @@
         status.textContent = 'Offline — entry queued for sync.';
         status.className = 'info';
         showToast('Entry queued (offline)', 'info');
-        previewCard.classList.remove('hidden');
-        saveBtn.textContent = 'Entry Queued';
+        saveBtn.textContent = 'Save Entry';
         saveBtn.disabled = false;
         resetForm();
-        window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
         return;
       }
 
       const result = await saveToAPI(row);
       status.textContent = 'Entry sent to staging!';
       status.className = 'success';
-      showToast('Entry saved', 'success');
-      previewCard.classList.remove('hidden');
-      saveBtn.textContent = 'Sent — copy below';
+      showToast('Expense sent to staging', 'success');
+      saveBtn.textContent = 'Save Entry';
       saveBtn.disabled = false;
       resetForm();
-      window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
     } catch(e){
       status.textContent = 'Save failed: ' + e.message;
       status.className = 'error';
       showToast('Save failed', 'error');
-      previewCard.classList.remove('hidden');
-      saveBtn.textContent = 'Save Failed — copy below';
+      saveBtn.textContent = 'Save Entry';
       saveBtn.disabled = false;
       // Keep form filled so user can retry
     }
