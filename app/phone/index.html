@@ -608,6 +608,7 @@
 
       <label>Date</label>
       <input type="date" id="dateInput">
+      <div id="dateDisplay" class="muted" style="font-size: 11px; margin-top: var(--space-1);"></div>
 
       <label>Type</label>
       <div class="type-row">
@@ -715,6 +716,21 @@
 
   window.addEventListener('online', processQueue);
 
+  // --- Virtual keyboard occlusion (iOS Safari) ---
+  if(window.visualViewport){
+    const vp = window.visualViewport;
+    const originalPaddingBottom = getComputedStyle(document.documentElement).paddingBottom || '0px';
+    vp.addEventListener('resize', () => {
+      const keyboardHeight = window.innerHeight - vp.height;
+      if(keyboardHeight > 150){
+        document.documentElement.style.paddingBottom = keyboardHeight + 'px';
+        document.body.scrollIntoView({ behavior: 'instant', block: 'end' });
+      } else {
+        document.documentElement.style.paddingBottom = originalPaddingBottom;
+      }
+    });
+  }
+
   // --- Categories (embedded) ---
   const categories = [
     {id:'salary',name:'Salary',type:'income',bucket:'savings'},
@@ -770,6 +786,18 @@
   const toast = document.getElementById('toast');
 
   dateInput.value = new Date().toISOString().split('T')[0];
+  updateDateDisplay(dateInput.value);
+  dateInput.addEventListener('change', () => updateDateDisplay(dateInput.value));
+
+  function updateDateDisplay(isoDate){
+    if(!isoDate) return;
+    const d = new Date(isoDate + 'T00:00:00');
+    const day = String(d.getDate()).padStart(2, '0');
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const year = d.getFullYear();
+    const el = document.getElementById('dateDisplay');
+    if(el) el.textContent = `${day}.${month}.${year}`;
+  }
 
   function showToast(msg, type='info'){
     toast.textContent = msg;
@@ -821,16 +849,29 @@
   }
 
   function addTag(name){
-    if(!selectedTags.includes(name)){
-      selectedTags.push(name);
-      newTagInput.value = '';
-      updateTagSuggestions();
-    }
+    const normalized = name.trim();
+    if(!normalized) return;
+    const exists = selectedTags.some(t => t.toLowerCase() === normalized.toLowerCase());
+    if(exists) return;
+    selectedTags.push(normalized);
+    newTagInput.value = '';
+    updateTagSuggestions();
   }
 
   function removeTag(name){
     selectedTags = selectedTags.filter(n => n !== name);
     updateTagSuggestions();
+  }
+
+  function resetForm(){
+    amountInput.value = '';
+    noteInput.value = '';
+    selectedTags = [];
+    updateTagSuggestions();
+    setType('expense');
+    categorySelect.value = categories.find(c => c.type === 'expense' && c.id === 'rent')?.id || categories.find(c => c.type === 'expense')?.id || '';
+    status.textContent = '';
+    status.className = '';
   }
 
   addTagBtn.onclick = () => {
@@ -917,6 +958,7 @@
         previewCard.classList.remove('hidden');
         saveBtn.textContent = 'Entry Queued';
         saveBtn.disabled = false;
+        resetForm();
         window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
         return;
       }
@@ -928,6 +970,7 @@
       previewCard.classList.remove('hidden');
       saveBtn.textContent = 'Sent — copy below';
       saveBtn.disabled = false;
+      resetForm();
       window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
     } catch(e){
       status.textContent = 'Save failed: ' + e.message;
@@ -936,7 +979,7 @@
       previewCard.classList.remove('hidden');
       saveBtn.textContent = 'Save Failed — copy below';
       saveBtn.disabled = false;
-      window.scrollTo({top: previewCard.offsetTop, behavior:'smooth'});
+      // Keep form filled so user can retry
     }
   };
 
