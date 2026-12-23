@@ -42,6 +42,7 @@ class GaugeBar(QFrame):
                  parent=None, bar_style: str = ""):
         super().__init__(parent)
         self.setObjectName("card")
+        self.bar_style = bar_style
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
         layout.setSpacing(8)
@@ -81,7 +82,7 @@ class GaugeBar(QFrame):
             self.bar.setObjectName("exceeded")
         else:
             self.detail_lbl.setObjectName("status-ok")
-            self.bar.setObjectName(bar_style)
+            self.bar.setObjectName(self.bar_style)
 
         self.detail_lbl.style().unpolish(self.detail_lbl)
         self.detail_lbl.style().polish(self.detail_lbl)
