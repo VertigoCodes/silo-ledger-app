@@ -47,26 +47,40 @@ class MainWindow(QMainWindow):
         # Header bar
         header = QFrame()
         header.setObjectName("card")
-        header.setFixedHeight(56)
+        header.setFixedHeight(64)
         header_layout = QHBoxLayout(header)
-        header_layout.setContentsMargins(16, 0, 16, 0)
+        header_layout.setContentsMargins(12, 0, 12, 0)
+        header_layout.setSpacing(12)
+        header_layout.setAlignment(Qt.AlignVCenter)
 
         # Logo + app name
         self.logo_lbl = QLabel()
+        self.logo_lbl.setFixedSize(28, 28)
+        self.logo_lbl.setScaledContents(True)
         logo_path = "app/pc/gui/resources/logo.png"
         if Path(logo_path).exists():
-            pixmap = QPixmap(logo_path).scaled(32, 32, Qt.KeepAspectRatio, Qt.SmoothTransformation)
+            pixmap = QPixmap(logo_path).scaled(28, 28, Qt.KeepAspectRatio, Qt.SmoothTransformation)
             self.logo_lbl.setPixmap(pixmap)
+        else:
+            # Fallback: show letter "S" when no logo
+            self.logo_lbl.setText("S")
+            self.logo_lbl.setStyleSheet(
+                "background: #10b981; color: #fff; border-radius: 6px; "
+                "font-weight: 800; font-size: 14px; text-align: center;"
+            )
+            self.logo_lbl.setAlignment(Qt.AlignCenter)
         header_layout.addWidget(self.logo_lbl)
 
         app_name = QLabel("Silo Ledger")
-        app_name.setStyleSheet("font-size: 20px; font-weight: 700; color: #f1f5f9;")
+        app_name.setStyleSheet("font-size: 18px; font-weight: 700; color: #f1f5f9;")
+        app_name.setSizePolicy(QSizePolicy.Preferred, QSizePolicy.Preferred)
+        app_name.setAlignment(Qt.AlignVCenter)
         header_layout.addWidget(app_name)
         header_layout.addStretch()
 
         # Theme toggle
         self.btn_theme = QPushButton("☀️ Light" if self.dark_mode else "🌙 Dark")
-        self.btn_theme.setFixedWidth(100)
+        self.btn_theme.setObjectName("btn-compact")
         self.btn_theme.clicked.connect(self.toggle_theme)
         header_layout.addWidget(self.btn_theme)
 
@@ -78,7 +92,7 @@ class MainWindow(QMainWindow):
         self.tabs.setDocumentMode(True)
 
         self.dashboard_tab = DashboardTab(self.ledger)
-        self.transactions_tab = TransactionsTab()
+        self.transactions_tab = TransactionsTab(self.ledger)
         self.schema_tab = SchemaTab(self.ledger)
         self.sync_tab = SyncTab(self.ledger)
 
@@ -103,6 +117,7 @@ class MainWindow(QMainWindow):
 
     def refresh_all(self):
         self.dashboard_tab.refresh()
+        self.transactions_tab.refresh()
         self.schema_tab.refresh()
         self.sync_tab.refresh_paychecks()
         self.sync_tab.refresh_backups()

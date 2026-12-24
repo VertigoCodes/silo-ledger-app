@@ -259,7 +259,7 @@ def main():
     parser.add_argument('--sync-dir', default='sync', help='Path to sync folder')
     parser.add_argument('--backups-dir', default='backups', help='Path to backups folder')
     parser.add_argument('--month', help='Budget month YYYY-MM')
-    parser.add_argument('--export', choices=['csv', 'pdf', 'both'], default='both', help='Export format')
+    parser.add_argument('--export', choices=['none', 'csv', 'pdf', 'both'], default='none', help='Export format (default: none)')
     parser.add_argument('--close-month', action='store_true', help='Print monthly close report')
     args = parser.parse_args()
 
@@ -404,7 +404,7 @@ def main():
     print(f"Total expenses:       {fmt(total_spent, symbol)}")
     print(f"Remaining pool:       {fmt(post_savings_income - total_spent, symbol)}\n")
 
-    # 5. Export backups
+    # 5. Export backups (only if --export is specified)
     if args.export in ('csv', 'both'):
         csv_file = export_csv_backup(backups, month_label, month_txns, income, savings_done, total_spent, post_savings_income)
         print(f"Exported CSV backup: {csv_file}")
@@ -416,6 +416,8 @@ def main():
             print(f"Exported PDF backup: {pdf_file}")
         else:
             print("PDF export skipped: reportlab not installed. Run: pip install reportlab")
+    if args.export == 'none':
+        print("Backup export skipped (use --export csv|pdf|both to enable)")
 
     if args.close_month:
         print("\n=== Monthly Close ===")

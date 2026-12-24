@@ -11,9 +11,10 @@ from pathlib import Path
 from collections import defaultdict
 
 from PySide6.QtCore import (
-    QAbstractTableModel, QModelIndex, Qt, QDate, QObject, Signal
+    QAbstractTableModel, QModelIndex, Qt, QDate, QObject, QRect, Signal
 )
-from PySide6.QtGui import QColor
+from PySide6.QtGui import QColor, QPainter, QPen, QBrush
+from PySide6.QtWidgets import QStyledItemDelegate, QStyle
 
 
 class LedgerData(QObject):
@@ -243,6 +244,15 @@ class TransactionTableModel(QAbstractTableModel):
 class CategoryTableModel(QAbstractTableModel):
     HEADERS = ["ID", "Name", "Type", "Bucket", "Envelope Cap", "Monthly Cap"]
 
+    # Pill type mapping for semantic styling
+    PILL_CLASSES = {
+        "income": "pill-income",
+        "expense": "pill-expense",
+        "needs": "pill-needs",
+        "wants": "pill-wants",
+        "savings": "pill-savings",
+    }
+
     def __init__(self, categories=None, parent=None):
         super().__init__(parent)
         self._categories = categories or []
@@ -281,12 +291,67 @@ class CategoryTableModel(QAbstractTableModel):
             elif col == 5:
                 cap = c.get("monthly_cap")
                 return f"{cap}" if cap is not None else "—"
+        elif role == Qt.UserRole + 1:  # Pill class role
+            if col == 2:
+                return self.PILL_CLASSES.get(c.get("type", ""), "")
+            elif col == 3:
+                return self.PILL_CLASSES.get(c.get("bucket", ""), "")
         return None
 
     def set_categories(self, categories):
         self.beginResetModel()
         self._categories = categories
         self.endResetModel()
+
+
+class PillDelegate(QStyledItemDelegate):
+    """Renders pill-styled labels for Type, Bucket, Envelope Cap columns."""
+
+    def initStyleOption(self, option, index):
+        super().initStyleOption(option, index)
+        pill_class = index.data(Qt.UserRole + 1)
+        if pill_class:
+            # Map pill class to display properties
+            option.displayAlignment = Qt.AlignCenter | Qt.AlignVCenter
+
+    def paint(self, painter, option, index):
+        pill_class = index.data(Qt.UserRole + 1)
+        value = index.data(Qt.DisplayRole)
+
+        if pill_class and value:
+            # Draw pill background
+            pill_rect = QRect(option.rect)
+            pill_rect.adjust(2, 2, -2, -2)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+            # Extract colors from pill class
+            pill_colors = {
+                "pill-income": ("#22c55e", "#22c55e", "#ffffff"),
+                "pill-expense": ("#ef4444", "#ef4444", "#ffffff"),
+                "pill-needs": ("#3b82f6", "#3b82f6", "#ffffff"),
+                "pill-wants": ("#f59e0b", "#f59e0b", "#ffffff"),
+                "pill-savings": ("#22c55e", "#22c55e", "#ffffff"),
+            }
+            bg_color, border_color, text_color = pill_colors.get(
+                pill_class, ("#334155", "#334155", "#f1f5f9")
+            )
+
+            painter.setPen(QPen(QColor(border_color), 1))
+            painter.setBrush(QBrush(QColor(bg_color)))
+            painter.drawRoundedRect(pill_rect, 10, 10)
+
+            # Draw text
+            painter.setPen(QColor(text_color))
+            painter.setFont(option.font)
+            painter.drawText(pill_rect, Qt.AlignCenter, str(value))
+        else:
+            super().paint(painter, option, index)
+
+    def sizeHint(self, option, index):
+        size = super().sizeHint(option, index)
+        size.setHeight(max(size.height(), 24))
+        size.setWidth(max(size.width(), 60))
+        return size
 
 
 class TagTableModel(QAbstractTableModel):
