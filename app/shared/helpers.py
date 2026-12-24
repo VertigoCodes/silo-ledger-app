@@ -68,7 +68,8 @@ def append_csv_rows(path, rows, fieldnames):
         if write_header:
             writer.writeheader()
         for row in rows:
-            writer.writerow(row)
+            filtered = {k: v for k, v in row.items() if k in fieldnames}
+            writer.writerow(filtered)
 
 
 def escape_csv_field(val):
