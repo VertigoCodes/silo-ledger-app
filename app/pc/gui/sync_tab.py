@@ -4,13 +4,17 @@ Manual sync trigger, backup manager, paycheck log.
 """
 
 import os
+import subprocess
+import sys
 from pathlib import Path
+from datetime import date, datetime
 
 from PySide6.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton, QGroupBox,
-    QTableView, QHeaderView, QFileDialog, QMessageBox, QTextEdit
+    QTableView, QHeaderView, QTextEdit, QFileDialog, QMessageBox, QScrollArea
 )
-from PySide6.QtCore import Qt, QThread
+from PySide6.QtCore import Qt, QThread, QUrl
+from PySide6.QtGui import QDesktopServices
 
 from app.pc.gui.workers import SyncWorker, ReloadWorker
 
@@ -34,49 +38,84 @@ class SyncTab(QWidget):
         title.setStyleSheet("font-size: 24px; font-weight: 700; color: #f1f5f9;")
         layout.addWidget(title)
 
-        # Sync section
+        # ── Cloud Sync section ──
         sync_group = QGroupBox("Cloud Sync")
         sync_layout = QVBoxLayout(sync_group)
 
+        # Buttons side by side
+        btn_row = QHBoxLayout()
         self.btn_sync = QPushButton("Sync Now (MongoDB → CSV)")
         self.btn_sync.setObjectName("success")
         self.btn_sync.clicked.connect(self.start_sync)
-        sync_layout.addWidget(self.btn_sync)
-
         self.btn_reload = QPushButton("Reload Local Data")
         self.btn_reload.clicked.connect(self.start_reload)
-        sync_layout.addWidget(self.btn_reload)
+        btn_row.addWidget(self.btn_sync)
+        btn_row.addWidget(self.btn_reload)
+        btn_row.addStretch()
+        sync_layout.addLayout(btn_row)
 
+        # Taller log section
         self.sync_log = QTextEdit()
-        self.sync_log.setMaximumHeight(150)
+        self.sync_log.setMinimumHeight(250)
+        self.sync_log.setMaximumHeight(400)
         self.sync_log.setPlaceholderText("Sync status will appear here...")
         sync_layout.addWidget(self.sync_log)
 
         layout.addWidget(sync_group)
 
-        # Backup section
+        # ── Lower sections side by side ──
+        lower_row = QHBoxLayout()
+        lower_row.setSpacing(16)
+
+        # Monthly Backups (left)
         backup_group = QGroupBox("Monthly Backups")
         backup_layout = QVBoxLayout(backup_group)
 
-        self.btn_backup = QPushButton("Export Current Month (CSV + PDF)")
-        self.btn_backup.clicked.connect(self.export_backup)
-        backup_layout.addWidget(self.btn_backup)
+        self.btn_export = QPushButton("Export Backup (CSV + PDF)")
+        self.btn_export.clicked.connect(self.export_backup)
+        backup_layout.addWidget(self.btn_export)
 
-        self.backup_list = QTableView()
-        self.backup_list.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
-        backup_layout.addWidget(self.backup_list)
+        # Backup path display
+        self.backup_path_label = QLabel()
+        self.backup_path_label.setWordWrap(True)
+        self.backup_path_label.setStyleSheet(
+            "font-size: 11px; color: #94a3b8; padding: 6px; "
+            "background: #1e293b; border: 1px solid #334155; border-radius: 6px;"
+        )
+        self._update_backup_path()
+        backup_layout.addWidget(self.backup_path_label)
 
-        layout.addWidget(backup_group)
+        # Open folder button
+        self.btn_open_folder = QPushButton("Open Backups Folder")
+        self.btn_open_folder.clicked.connect(self.open_backups_folder)
+        backup_layout.addWidget(self.btn_open_folder)
 
-        # Paycheck section
+        lower_row.addWidget(backup_group, stretch=1)
+
+        # Paycheck Log (right)
         pay_group = QGroupBox("Paycheck Log (Last 10)")
         pay_layout = QVBoxLayout(pay_group)
         self.pay_table = QTableView()
         self.pay_table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         pay_layout.addWidget(self.pay_table)
-        layout.addWidget(pay_group)
+        lower_row.addWidget(pay_group, stretch=1)
 
+        layout.addLayout(lower_row)
         layout.addStretch()
+
+    def _update_backup_path(self):
+        backups_dir = Path("backups").resolve()
+        self.backup_path_label.setText(f"📁 Backups stored at:\n{backups_dir}")
+
+    def open_backups_folder(self):
+        backups_dir = Path("backups").resolve()
+        backups_dir.mkdir(parents=True, exist_ok=True)
+        if sys.platform == "win32":
+            os.startfile(str(backups_dir))
+        elif sys.platform == "darwin":
+            subprocess.run(["open", str(backups_dir)], check=False)
+        else:
+            subprocess.run(["xdg-open", str(backups_dir)], check=False)
 
     def start_sync(self):
         mongo_uri = os.environ.get("MONGODB_URI")
@@ -91,7 +130,7 @@ class SyncTab(QWidget):
             sync_dir=self.ledger.sync_dir,
             mongo_uri=mongo_uri,
             db_name=os.environ.get("DB_NAME", "silo_ledger"),
-            export_format="both",
+            export_format="none",
         )
         self.sync_worker.progress.connect(self._on_sync_progress)
         self.sync_worker.finished.connect(self._on_sync_finished)
@@ -106,6 +145,8 @@ class SyncTab(QWidget):
         self.sync_log.append(f"{prefix} {msg}")
         if success:
             self.start_reload()
+            self._update_backup_path()
+            self.refresh_backups()
 
     def start_reload(self):
         self.btn_reload.setEnabled(False)
@@ -122,12 +163,10 @@ class SyncTab(QWidget):
         self.refresh_backups()
 
     def export_backup(self):
-        from datetime import date
         stats = self.ledger.compute_month_stats()
         label = stats["label"]
         self.sync_log.append(f"📦 Exporting backup for {label}...")
 
-        # The SyncWorker already exports; here we just trigger a lightweight CSV export
         import csv
         from app.shared.helpers import fmt
         symbol = stats["symbol"]
@@ -157,7 +196,7 @@ class SyncTab(QWidget):
                         t.get("note", ""),
                         t.get("device", ""),
                     ])
-            self.sync_log.append(f"✅ Exported: {filename.name}")
+            self.sync_log.append(f"✅ Exported CSV: {filename.name}")
             self.refresh_backups()
         except Exception as e:
             self.sync_log.append(f"❌ Export failed: {str(e)}")
@@ -170,5 +209,5 @@ class SyncTab(QWidget):
     def refresh_backups(self):
         backups_dir = Path("backups")
         files = sorted(backups_dir.glob("snapshot_*")) if backups_dir.exists() else []
-        # Minimal: just log count
         self.sync_log.append(f"💾 {len(files)} backup file(s) in backups/.")
+        self._update_backup_path()

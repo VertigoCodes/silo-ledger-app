@@ -28,7 +28,7 @@ class SyncWorker(QThread):
 
     def __init__(self, sync_dir: str = "sync", backups_dir: str = "backups",
                  mongo_uri: str = None, db_name: str = "silo_ledger",
-                 export_format: str = "both"):
+                 export_format: str = "none"):
         super().__init__()
         self.sync_dir = Path(sync_dir)
         self.backups_dir = Path(backups_dir)
@@ -152,6 +152,8 @@ class SyncWorker(QThread):
                                             category_spent, envelope_status)
                 except ImportError:
                     self.progress.emit("PDF export skipped: reportlab not installed.")
+            if self.export_format == "none":
+                self.progress.emit("Backup export skipped (use Export Backup button to save)")
 
             summary = (f"Sync complete. {len(valid_rows)} transaction(s) added. "
                        f"Remaining pool: {fmt(post_savings_income - total_spent, symbol)}")

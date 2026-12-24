@@ -14,19 +14,20 @@ from app.pc.gui.models import LedgerData
 
 
 class MetricCard(QFrame):
-    """A single metric display card."""
+    """A single metric display card with tighter density."""
 
     def __init__(self, label: str, value: str, parent=None):
         super().__init__(parent)
         self.setObjectName("card")
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setContentsMargins(12, 10, 12, 10)
         layout.setSpacing(4)
 
         self.label_lbl = QLabel(label)
         self.label_lbl.setObjectName("metric-label")
         self.value_lbl = QLabel(value)
         self.value_lbl.setObjectName("metric-value")
+        self.value_lbl.setProperty("tabular-nums", True)
 
         layout.addWidget(self.label_lbl)
         layout.addWidget(self.value_lbl)
@@ -44,7 +45,7 @@ class GaugeBar(QFrame):
         self.setObjectName("card")
         self.bar_style = bar_style
         layout = QVBoxLayout(self)
-        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setContentsMargins(12, 10, 12, 10)
         layout.setSpacing(8)
 
         top = QHBoxLayout()
@@ -60,6 +61,7 @@ class GaugeBar(QFrame):
         layout.addWidget(self.bar)
 
         self.detail_lbl = QLabel()
+        self.detail_lbl.setObjectName("status-ok")
         layout.addWidget(self.detail_lbl)
 
         self.update_values(spent, cap, target_pct)
@@ -91,7 +93,7 @@ class GaugeBar(QFrame):
 
 
 class DashboardTab(QWidget):
-    """Main dashboard: 50/30/20 gauges, envelope bars, key metrics."""
+    """Main dashboard: 50/30/20 gauges, envelope caps, key metrics."""
 
     def __init__(self, ledger_data: LedgerData, parent=None):
         super().__init__(parent)
@@ -106,11 +108,12 @@ class DashboardTab(QWidget):
 
         # Title
         title = QLabel("Dashboard")
-        title.setStyleSheet("font-size: 24px; font-weight: 700; color: #f1f5f9;")
+        title.setStyleSheet("font-size: 20px; font-weight: 700; color: #f1f5f9;")
         layout.addWidget(title)
 
-        # Metric cards row
+        # Metric cards row - tighter density
         metrics_row = QHBoxLayout()
+        metrics_row.setSpacing(8)
         self.card_income = MetricCard("Income", "₹0.00")
         self.card_savings = MetricCard("Savings Transferred", "₹0.00")
         self.card_pool = MetricCard("Post-Savings Pool", "₹0.00")
@@ -123,11 +126,13 @@ class DashboardTab(QWidget):
 
         # 50/30/20 section
         gauge_section = QVBoxLayout()
+        gauge_section.setSpacing(8)
         gauge_title = QLabel("50 / 30 / 20 Gauge")
-        gauge_title.setStyleSheet("font-size: 18px; font-weight: 600; color: #cbd5e1;")
+        gauge_title.setStyleSheet("font-size: 16px; font-weight: 600; color: #cbd5e1;")
         gauge_section.addWidget(gauge_title)
 
         gauges_row = QHBoxLayout()
+        gauges_row.setSpacing(8)
         self.gauge_needs = GaugeBar("Needs", 0, 1, 50, bar_style="needs")
         self.gauge_wants = GaugeBar("Wants", 0, 1, 30, bar_style="wants")
         self.gauge_savings = GaugeBar("Savings", 0, 1, 20, bar_style="savings")
@@ -139,17 +144,21 @@ class DashboardTab(QWidget):
 
         # Envelope section
         env_section = QVBoxLayout()
+        env_section.setSpacing(8)
         env_title = QLabel("Envelope Caps")
-        env_title.setStyleSheet("font-size: 18px; font-weight: 600; color: #cbd5e1;")
+        env_title.setStyleSheet("font-size: 16px; font-weight: 600; color: #cbd5e1;")
         env_section.addWidget(env_title)
 
         self.env_grid = QGridLayout()
+        self.env_grid.setHorizontalSpacing(12)
+        self.env_grid.setVerticalSpacing(8)
         env_section.addLayout(self.env_grid)
         layout.addLayout(env_section)
 
         # Refresh button
         btn_row = QHBoxLayout()
         self.btn_refresh = QPushButton("Refresh Data")
+        self.btn_refresh.setObjectName("btn-outline")
         self.btn_refresh.clicked.connect(self.refresh)
         btn_row.addWidget(self.btn_refresh)
         btn_row.addStretch()
@@ -209,5 +218,5 @@ class DashboardTab(QWidget):
 
         if not envelopes:
             no_env = QLabel("No envelope-capped categories configured.")
-            no_env.setStyleSheet("color: #94a3b8; font-style: italic;")
+            no_env.setStyleSheet("color: #94a3b8; font-style: italic; background: transparent;")
             self.env_grid.addWidget(no_env, 0, 0, 1, 6)
