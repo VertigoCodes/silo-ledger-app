@@ -80,12 +80,11 @@ class SyncWorker(QThread):
             client = MongoClient(self.mongo_uri)
             db = client[self.db_name]
             collection = db["pending_transactions"]
-            collection.update_many(
+            collection.delete_many(
                 {"id": {"$in": synced_ids}},
-                {"$set": {"synced": True}},
             )
             client.close()
-            self.progress.emit(f"Marked {len(synced_ids)} transaction(s) as synced.")
+            self.progress.emit(f"Deleted {len(synced_ids)} transaction(s) from MongoDB staging.")
 
             transactions = load_csv(self.sync_dir / "transactions.csv")
             paychecks = load_csv(self.sync_dir / "paychecks.csv")

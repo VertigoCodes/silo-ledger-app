@@ -139,9 +139,8 @@ def mark_synced(mongo_uri, db_name, ids):
     client = MongoClient(mongo_uri)
     db = client[db_name]
     collection = db['pending_transactions']
-    collection.update_many(
+    collection.delete_many(
         {'id': {'$in': ids}},
-        {'$set': {'synced': True}},
     )
     client.close()
 
@@ -317,7 +316,7 @@ def main():
 
     # Mark synced in MongoDB
     mark_synced(mongo_uri, db_name, synced_ids)
-    print(f"  Marked {len(synced_ids)} transaction(s) as synced in MongoDB.")
+    print(f"  Deleted {len(synced_ids)} transaction(s) from MongoDB staging.")
 
     # 3. Run calculations for current month
     transactions = load_csv(sync / 'transactions.csv')
